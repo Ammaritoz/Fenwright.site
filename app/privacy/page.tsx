@@ -55,8 +55,7 @@ export default function PrivacyPage() {
 
               <H2>Who we are</H2>
               <P>
-                The data controller is {l.entityName}
-                {l.registrationNumber ? `, registered in Ireland under company number ${l.registrationNumber}` : ""}
+                The data controller is {l.entityName}, registered in Ireland
                 {l.vatNumber ? ` (VAT ${l.vatNumber})` : ""}
                 {l.address ? `, of ${l.address}` : ""}. You can contact us at{" "}
                 <a

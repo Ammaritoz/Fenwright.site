@@ -341,7 +341,9 @@ export const site = {
     // address exists. The US cold emails carry a postal address for CAN-SPAM.
     // Footer + /privacy render cleanly with "".
     address: "",
-    // CRO company number.
+    // CRO company number. Shown only on the noindexed client portal
+    // (invoices, agreements); kept off the public footer and /privacy
+    // (owner's call, 2026-12-08).
     registrationNumber: "830234",
     // VAT number if VAT-registered; leave "" otherwise.
     vatNumber: "",

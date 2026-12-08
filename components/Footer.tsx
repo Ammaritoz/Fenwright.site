@@ -6,11 +6,11 @@ export function Footer() {
   const f = site.footer;
   const l = site.legal;
 
-  // Build the imprint line (name · address · reg no · VAT), skipping blanks.
+  // Build the imprint line (name · address · VAT), skipping blanks. The CRO
+  // number is left off public pages (owner's call, 2026-12-08).
   const imprint = [
     l.entityName,
     l.address,
-    l.registrationNumber ? `Registered in Ireland, no. ${l.registrationNumber}` : "",
     l.vatNumber ? `VAT ${l.vatNumber}` : "",
   ]
     .filter(Boolean)

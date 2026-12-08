@@ -51,7 +51,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
   icons: {
     // PNG/ICO first: Google Search's favicon fetcher doesn't reliably
-    // support SVG (see scripts/make-favicon.py). SVG stays listed for
+    // support SVG (see scripts/make-brand.mjs). SVG stays listed for
     // modern browser tabs, which handle it fine.
     icon: [
       { url: "/favicon.ico", sizes: "any" },

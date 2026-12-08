@@ -10,9 +10,9 @@ type Props = {
 };
 
 /**
- * The Fenwright rule, cropped directly from the official logo artwork
- * (public/logo.JPG, see scripts/extract-logo.py) -- not hand-drawn. Used
- * standalone as a section divider, and inside `Logo` for the full lockup.
+ * The Fenwright rule: hairlines and the W wave (built by
+ * scripts/make-brand.mjs). Used standalone as a section divider, and inside
+ * `Logo` for the full lockup.
  */
 export function WaveRule({
   className = "",
@@ -29,7 +29,7 @@ export function WaveRule({
  * The same rule at any width: hairline, the W flourish, hairline.
  *
  * Stretching the whole image distorts the W, and clamping its height squashes
- * it. So the rule is cut into pieces (scripts/extract-logo.py): a thin slice of
+ * it. So the rule is cut into pieces (scripts/make-brand.mjs): a thin slice of
  * the hairline that is safe to stretch sideways, and the flourish, which keeps
  * its natural proportions. All three are the same height, so the hairlines meet
  * the W exactly. `height` is the height of the W in pixels.
@@ -55,9 +55,9 @@ export function SignatureRule({
 }
 
 /**
- * Fenwright lockup: the official logo artwork (public/logo.JPG), cropped and
- * keyed to a transparent background. The `paper` variant is the same
- * artwork recolored for the dark ink surface (footer), not a redraw.
+ * Fenwright lockup: the lettering from public/logo.JPG with the W wave, on a
+ * transparent background. The `paper` variant is the same artwork recoloured
+ * for the dark ink surface (footer).
  */
 export function Logo({ variant = "ink", className = "", showWordmark = true }: Props) {
   if (!showWordmark) {

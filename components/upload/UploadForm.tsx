@@ -14,6 +14,8 @@ const TONES = {
     doneMeta: "text-stone-500",
     label: "text-ink",
     file: "text-stone-600 file:bg-stone-100 file:text-ink hover:file:bg-stone-200",
+    input:
+      "border-stone-300 bg-white text-ink placeholder:text-stone-400 focus:border-accent focus:ring-2 focus:ring-accent/30",
     hint: "text-stone-500",
     button: "btn-primary",
     track: "bg-stone-100",
@@ -26,6 +28,8 @@ const TONES = {
     doneMeta: "text-night-mute",
     label: "text-night-text",
     file: "text-night-dim file:bg-night-raised file:text-night-text file:ring-1 file:ring-night-edge hover:file:bg-night-hover",
+    input:
+      "border-night-edge bg-night-raised text-night-text placeholder:text-night-mute focus:border-signal-mint focus:ring-2 focus:ring-signal-mint/30",
     hint: "text-night-mute",
     button: night.btnPrimary,
     track: "bg-night-edge",
@@ -82,6 +86,8 @@ export function UploadForm({
   const t = TONES[tone];
   const [file, setFile] = useState<File | null>(null);
   const [config, setConfig] = useState<File | null>(null);
+  const [product, setProduct] = useState("");
+  const [version, setVersion] = useState("");
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const busy = stage.kind === "working";
   const maxMb = Math.round(maxBytes / 1048576);
@@ -92,7 +98,15 @@ export function UploadForm({
     const prospect = token.split(".")[0];
     const { envelope, sha256 } = await encryptForFenwright(
       await f.arrayBuffer(),
-      { name: f.name, type: f.type || "application/octet-stream", uploadedAt: new Date().toISOString(), prospect },
+      {
+        name: f.name,
+        type: f.type || "application/octet-stream",
+        uploadedAt: new Date().toISOString(),
+        prospect,
+        // Optional: names the product in our report; inside the ciphertext like the file name.
+        ...(product.trim() && { product: product.trim().slice(0, 80) }),
+        ...(version.trim() && { version: version.trim().slice(0, 80) }),
+      },
       publicKeyPem,
     );
     setStage({ kind: "working", label: "Preparing upload..." });
@@ -153,6 +167,31 @@ export function UploadForm({
       <p className={`mt-2 text-xs leading-relaxed ${t.hint}`}>
         A firmware image, update file or zip, up to {maxMb} MB. One firmware per upload.
       </p>
+
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        {(
+          [
+            ["product", "Product name", product, setProduct, "e.g. Gateway X200"],
+            ["version", "Firmware version", version, setVersion, "e.g. 2.4.1"],
+          ] as const
+        ).map(([id, label, value, set, placeholder]) => (
+          <div key={id}>
+            <label htmlFor={`fw-${id}`} className={`block text-sm font-medium ${t.label}`}>
+              {label} <span className={`font-normal ${t.hint}`}>(optional)</span>
+            </label>
+            <input
+              id={`fw-${id}`}
+              type="text"
+              value={value}
+              maxLength={80}
+              disabled={busy}
+              placeholder={placeholder}
+              onChange={(e) => set(e.target.value)}
+              className={`mt-2 w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition-colors ${t.input}`}
+            />
+          </div>
+        ))}
+      </div>
 
       <label htmlFor="kernel-config" className={`mt-5 block text-sm font-medium ${t.label}`}>
         Kernel config <span className={`font-normal ${t.hint}`}>(optional)</span>

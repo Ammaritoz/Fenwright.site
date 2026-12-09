@@ -23,6 +23,9 @@ export type IntakeMeta = {
   type: string;
   uploadedAt: string;
   prospect: string;
+  /** Optional, typed by the uploader: names the product in our report. */
+  product?: string;
+  version?: string;
 };
 
 function pemToDer(pem: string): ArrayBuffer {

@@ -47,8 +47,8 @@ export default function UploadPage({ params }: { params: { token: string } }) {
           {state === "ok" && (
             <>
               <p className="mt-2 text-sm leading-relaxed text-stone-600">
-                Your file is encrypted in this browser before it is sent. Only Fenwright can open it,
-                and we delete it after your First Look, as set out in our agreement.
+                Your files are encrypted in this browser before they are sent. Only Fenwright can open them,
+                and we delete them after your First Look, as set out in our agreement.
               </p>
               <UploadForm
                 token={decodeURIComponent(params.token)}

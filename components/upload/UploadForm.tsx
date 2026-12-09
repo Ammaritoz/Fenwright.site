@@ -37,7 +37,7 @@ const TONES = {
 type Stage =
   | { kind: "idle" }
   | { kind: "working"; label: string; percent?: number }
-  | { kind: "done"; name: string; sha256: string }
+  | { kind: "done"; sent: { name: string; sha256: string }[] }
   | { kind: "error"; message: string };
 
 function putWithProgress(url: string, body: Uint8Array<ArrayBuffer>, onProgress: (p: number) => void): Promise<void> {
@@ -64,8 +64,9 @@ async function postJson(path: string, payload: unknown) {
 }
 
 /**
- * Picks a file, encrypts it here, uploads the ciphertext straight to storage,
- * then confirms. The plain file never leaves the browser.
+ * Picks the firmware (and, optionally, the Linux kernel's .config), encrypts each
+ * here, uploads the ciphertext straight to storage, then confirms. The plain
+ * files never leave the browser.
  */
 export function UploadForm({
   token,
@@ -80,29 +81,38 @@ export function UploadForm({
 }) {
   const t = TONES[tone];
   const [file, setFile] = useState<File | null>(null);
+  const [config, setConfig] = useState<File | null>(null);
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
   const busy = stage.kind === "working";
+  const maxMb = Math.round(maxBytes / 1048576);
+
+  /** Encrypts one file, uploads it and confirms it. Returns its fingerprint. */
+  async function sendOne(f: File, what: string): Promise<string> {
+    setStage({ kind: "working", label: `Encrypting ${what} in your browser...` });
+    const prospect = token.split(".")[0];
+    const { envelope, sha256 } = await encryptForFenwright(
+      await f.arrayBuffer(),
+      { name: f.name, type: f.type || "application/octet-stream", uploadedAt: new Date().toISOString(), prospect },
+      publicKeyPem,
+    );
+    setStage({ kind: "working", label: "Preparing upload..." });
+    const { url, key } = await postJson("/api/intake/sign", { token, size: envelope.byteLength });
+    await putWithProgress(url, envelope, (percent) => setStage({ kind: "working", label: `Uploading ${what}...`, percent }));
+    setStage({ kind: "working", label: "Confirming..." });
+    await postJson("/api/intake/complete", { token, key });
+    return sha256;
+  }
 
   async function send() {
     if (!file) return;
-    if (file.size > maxBytes) {
-      setStage({ kind: "error", message: `That file is over ${Math.round(maxBytes / 1048576)} MB. Email us and we will arrange another way.` });
+    if (file.size > maxBytes || (config && config.size > maxBytes)) {
+      setStage({ kind: "error", message: `That file is over ${maxMb} MB. Email us and we will arrange another way.` });
       return;
     }
     try {
-      setStage({ kind: "working", label: "Encrypting in your browser..." });
-      const prospect = token.split(".")[0];
-      const { envelope, sha256 } = await encryptForFenwright(
-        await file.arrayBuffer(),
-        { name: file.name, type: file.type || "application/octet-stream", uploadedAt: new Date().toISOString(), prospect },
-        publicKeyPem,
-      );
-      setStage({ kind: "working", label: "Preparing upload..." });
-      const { url, key } = await postJson("/api/intake/sign", { token, size: envelope.byteLength });
-      await putWithProgress(url, envelope, (percent) => setStage({ kind: "working", label: "Uploading...", percent }));
-      setStage({ kind: "working", label: "Confirming..." });
-      await postJson("/api/intake/complete", { token, key });
-      setStage({ kind: "done", name: file.name, sha256 });
+      const sent = [{ name: file.name, sha256: await sendOne(file, "firmware") }];
+      if (config) sent.push({ name: config.name, sha256: await sendOne(config, "kernel config") });
+      setStage({ kind: "done", sent });
     } catch (err) {
       setStage({ kind: "error", message: err instanceof Error ? err.message : "Something went wrong." });
     }
@@ -113,11 +123,14 @@ export function UploadForm({
       <div className={`mt-6 rounded-xl border px-4 py-4 text-sm leading-relaxed ${t.done}`}>
         <p className="font-semibold">Received, encrypted.</p>
         <p className={`mt-1 ${t.doneBody}`}>
-          {stage.name} arrived safely. We will be in touch with your First Look, usually within two working days.
+          {stage.sent.map((s) => s.name).join(" and ")} arrived safely. We will be in touch with your First Look,
+          usually within two working days.
         </p>
-        <p className={`mt-3 break-all text-xs ${t.doneMeta}`}>
-          SHA-256 fingerprint: <span className="font-mono">{stage.sha256}</span>
-        </p>
+        {stage.sent.map((s) => (
+          <p key={s.sha256} className={`mt-3 break-all text-xs ${t.doneMeta}`}>
+            SHA-256 of {s.name}: <span className="font-mono">{s.sha256}</span>
+          </p>
+        ))}
       </div>
     );
   }
@@ -138,7 +151,25 @@ export function UploadForm({
         className={`mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium ${t.file}`}
       />
       <p className={`mt-2 text-xs leading-relaxed ${t.hint}`}>
-        A firmware image, update file or zip, up to {Math.round(maxBytes / 1048576)} MB. Send one file per upload.
+        A firmware image, update file or zip, up to {maxMb} MB. One firmware per upload.
+      </p>
+
+      <label htmlFor="kernel-config" className={`mt-5 block text-sm font-medium ${t.label}`}>
+        Kernel config <span className={`font-normal ${t.hint}`}>(optional)</span>
+      </label>
+      <input
+        id="kernel-config"
+        type="file"
+        disabled={busy}
+        onChange={(e) => {
+          setConfig(e.target.files?.[0] ?? null);
+          setStage({ kind: "idle" });
+        }}
+        className={`mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium ${t.file}`}
+      />
+      <p className={`mt-2 text-xs leading-relaxed ${t.hint}`}>
+        The <span className="font-mono">.config</span> from this firmware&apos;s Linux kernel build. It shows which kernel
+        parts you build, so we can rule out the rest and your First Look has fewer open questions.
       </p>
 
       <button type="button" onClick={send} disabled={!file || busy} className={`${t.button} mt-5 w-full disabled:opacity-60`}>

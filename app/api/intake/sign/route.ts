@@ -22,6 +22,10 @@ const body = z.object({
 // Envelope overhead: magic, key length, a 4096-bit wrapped key, IV, GCM tag, metadata.
 const ENVELOPE_SLACK = 64 * 1024;
 
+// Hard ceiling on run time: every outside call here is a few seconds at most,
+// so anything past this is a hang, and a hang is billed time.
+export const maxDuration = 15;
+
 export async function POST(req: NextRequest) {
   const blocked = guardRequest(req);
   if (blocked) return blocked;

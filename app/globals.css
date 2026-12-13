@@ -236,65 +236,6 @@
   }
 }
 
-/* --- International phone field (react-phone-number-input) to match our fields --- */
-.fw-phone .PhoneInput {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  border: 1px solid #B8C2D0;
-  background: #fff;
-  border-radius: 0.75rem;
-  padding: 0 0.5rem 0 0.75rem;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.fw-phone .PhoneInput--focus,
-.fw-phone .PhoneInput:focus-within {
-  border-color: #1F6B4E;
-  box-shadow: 0 0 0 2px rgba(31, 107, 78, 0.30);
-  outline: none;
-}
-.fw-phone--error .PhoneInput {
-  border-color: #dc2626;
-}
-.fw-phone--error .PhoneInput:focus-within {
-  border-color: #dc2626;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.35);
-}
-.fw-phone .PhoneInputCountry {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  margin-right: 0.5rem;
-  padding-right: 0.5rem;
-  border-right: 1px solid #E9EDF2;
-}
-.fw-phone .PhoneInputCountryIcon {
-  width: 1.5em;
-  height: 1.1em;
-  box-shadow: none;
-}
-.fw-phone .PhoneInputCountryIcon--border {
-  box-shadow: none;
-  background: transparent;
-}
-.fw-phone .PhoneInputCountrySelectArrow {
-  color: #5F6C80;
-  opacity: 1;
-  margin-left: 0.35rem;
-}
-.fw-phone .PhoneInputInput {
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  padding: 0.75rem 0.25rem;
-  font-size: 0.875rem;
-  color: #07182A;
-  outline: none;
-}
-.fw-phone .PhoneInputInput::placeholder {
-  color: #5F6C80;
-}
-
 /* --- Safe scroll reveal ---
    Content is visible by default. Only when JS is confirmed running (the `js`
    class is set on <html> before paint) do we hide-then-reveal. If JS never

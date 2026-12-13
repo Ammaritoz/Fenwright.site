@@ -8,7 +8,8 @@ export function Hero() {
   const h = site.hero;
   return (
     <section id="top" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-ink text-white">
-      <Backdrop slot={media.hero} drift />
+      {/* top-24 clears the fixed nav bar */}
+      <Backdrop slot={media.hero} drift pauseAt="top-24" />
 
       <div className="container-px flex flex-1 flex-col items-center justify-center pb-16 pt-32 text-center">
         <h1 className="h-display animate-fade-up max-w-5xl">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { site } from "@/config/site";
 import { Roll } from "@/components/Roll";
@@ -15,6 +15,19 @@ type Props = {
 export function Nav({ cta = site.nav.cta, overlay = false }: Props = {}) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+
+  // Escape closes the open menu and puts focus back on the button that opened it.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      toggle.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -57,6 +70,7 @@ export function Nav({ cta = site.nav.cta, overlay = false }: Props = {}) {
         </div>
 
         <button
+          ref={toggle}
           type="button"
           className="inline-flex h-10 w-10 items-center justify-center rounded text-white md:hidden"
           aria-expanded={open}

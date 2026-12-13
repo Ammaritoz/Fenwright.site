@@ -115,7 +115,21 @@ const nextConfig = {
     }));
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    // Files in public/ are served with max-age=0 unless told otherwise, so a
+    // returning visitor's browser asks again for every picture and video, and
+    // every byte sent counts towards Vercel's data transfer. Their names carry
+    // no content hash, so the cache is a week rather than forever: give a
+    // replaced file a new name if it must change everywhere at once.
+    // (Next's own /_next/static files are hashed and already cached for a year.)
+    const week = [
+      { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" },
+    ];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      ...["/media/:path*", "/brand/:path*", "/samples/:path*", "/:file(favicon[^/]*|og-image\\.png)"].map(
+        (source) => ({ source, headers: week })
+      ),
+    ];
   },
 };
 

@@ -278,26 +278,6 @@ export const site = {
       "A short, no-pressure call. If we cannot see something worth paying for, we will say so.",
   },
 
-  // Copy for components/ContactForm.tsx, which is no longer on the homepage.
-  contact: {
-    kicker: "Prefer to text?",
-    headline: "Prefer we text you first?",
-    subhead: "Leave your number and a line about what you need.",
-    note: "A real reply, from a real number.",
-    nameLabel: "Your name",
-    phoneLabel: "Your mobile number",
-    messageLabel: "What do you need?",
-    messagePlaceholder: "e.g. We make connected sensors and want to understand the 24-hour rule.",
-    submitLabel: "Text me back",
-    consentLabel:
-      "Text me one reply at this number. I can reply STOP to opt out. No spam, ever.",
-    consentNote: "We only use your number to reply and follow up. See our Privacy Policy.",
-    success: "Check your phone.",
-    // Shown when we captured the lead but the text could not be delivered.
-    successNoText:
-      "Got it. We have your details and will be in touch very soon.",
-  },
-
   footer: {
     blurb:
       "Fenwright helps makers of connected products meet the Cyber Resilience Act's reporting rules: we watch, check and draft, and nothing is submitted without your approval.",

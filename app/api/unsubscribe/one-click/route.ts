@@ -7,6 +7,10 @@ import { clientIp } from "@/lib/request";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+// Hard ceiling on run time: every outside call here is a few seconds at most,
+// so anything past this is a hang, and a hang is billed time.
+export const maxDuration = 15;
+
 /**
  * One-click unsubscribe (RFC 8058) for cold outreach emails.
  *

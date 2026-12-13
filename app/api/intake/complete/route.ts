@@ -15,6 +15,10 @@ import { logUpload } from "@/lib/airtable";
 
 const body = z.object({ token: z.string().max(200), key: z.string().max(300) });
 
+// Hard ceiling on run time: every outside call here is a few seconds at most,
+// so anything past this is a hang, and a hang is billed time.
+export const maxDuration = 15;
+
 export async function POST(req: NextRequest) {
   const blocked = guardRequest(req);
   if (blocked) return blocked;

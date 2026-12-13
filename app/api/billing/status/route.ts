@@ -8,6 +8,10 @@ import { bearerOk, statuses } from "@/lib/portal/billing-jobs";
  */
 export const dynamic = "force-dynamic";
 
+// Hard ceiling on run time: every outside call here is a few seconds at most,
+// so anything past this is a hang, and a hang is billed time.
+export const maxDuration = 15;
+
 export async function GET(req: NextRequest) {
   if (!bearerOk(req.headers.get("authorization"), process.env.BILLING_STATUS_TOKEN)) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });

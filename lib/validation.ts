@@ -38,23 +38,6 @@ export const demoTextSchema = z.object({
   }),
 });
 
-export const contactSchema = z.object({
-  name: z
-    .string({ required_error: "Please enter your name.", invalid_type_error: "Please enter your name." })
-    .trim()
-    .min(1, "Please enter your name.")
-    .max(80, "That name is too long."),
-  phone: e164,
-  message: z
-    .string({ required_error: "Tell us what you need.", invalid_type_error: "Tell us what you need." })
-    .trim()
-    .min(1, "Tell us what you need.")
-    .max(500, "That message is too long."),
-  consent: z.literal(true, {
-    errorMap: () => ({ message: "Please tick the box so we can text you back." }),
-  }),
-});
-
 export const unsubscribeSchema = z.object({
   email: z
     .string({ required_error: "Enter your email address.", invalid_type_error: "Enter your email address." })
@@ -65,5 +48,4 @@ export const unsubscribeSchema = z.object({
 
 export type DemoReplyInput = z.infer<typeof demoReplySchema>;
 export type DemoTextInput = z.infer<typeof demoTextSchema>;
-export type ContactInput = z.infer<typeof contactSchema>;
 export type UnsubscribeInput = z.infer<typeof unsubscribeSchema>;

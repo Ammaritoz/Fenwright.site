@@ -43,7 +43,7 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-white/10">
-        <div className="container-px flex flex-col gap-2 py-6 text-xs text-stone-500">
+        <div className="container-px flex flex-col gap-2 py-6 text-xs text-stone-400">
           <p>{imprint}</p>
           <p>{f.copyright}</p>
         </div>

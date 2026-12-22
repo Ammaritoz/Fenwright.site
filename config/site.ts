@@ -170,7 +170,7 @@ export const site = {
     // A real First Look made from open-source router firmware (OpenWrt), with
     // the product unnamed. Only ever publish samples built from public,
     // open-source firmware: never a client's or another company's product.
-    sample: { label: "See a sample report", note: "PDF, 2 pages", href: "/samples/first-look-sample.pdf" },
+    sample: { label: "See a sample report", note: "PDF, 3 pages", href: "/samples/first-look-sample.pdf" },
   },
 
   about: {

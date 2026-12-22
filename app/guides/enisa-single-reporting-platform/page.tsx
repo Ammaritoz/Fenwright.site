@@ -81,7 +81,7 @@ export default function EnisaSrpGuidePage() {
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
         />
-        <article className="section pt-32 pb-24 sm:pt-40">
+        <article className="pt-32 pb-24 sm:pt-40">
           <div className="container-px">
             <div className="mx-auto max-w-3xl">
               <Link

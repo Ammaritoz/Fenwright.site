@@ -15,7 +15,7 @@ export function FirstLook() {
     { kind: "photo", image: media.firmware.image, caption: f.photoCaption },
   ];
   return (
-    <section id="first-look" className="section bg-ink py-24 text-white sm:py-36">
+    <section id="first-look" className="bg-ink py-24 text-white sm:py-36">
       <div className="container-px">
         <div className="grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr] lg:gap-20">
           <Reveal>

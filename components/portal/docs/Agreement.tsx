@@ -5,7 +5,7 @@ import { DocTable, DocRow, DocCell } from "@/components/portal/DocTable";
 import { AcceptForm } from "@/components/portal/AcceptForm";
 import { documents } from "@/config/documents";
 import { formatDateTime, formatMoney } from "@/lib/portal/format";
-import type { AgreementAcceptance } from "@/lib/airtable";
+import type { SignedRecord } from "@/lib/airtable";
 import { site } from "@/config/site";
 
 /**
@@ -40,7 +40,7 @@ export function Agreement({
   doc: DocRecord;
   payload: AgreementDoc;
   /** Set when this agreement has already been signed; replaces the form. */
-  acceptance?: AgreementAcceptance | null;
+  acceptance?: SignedRecord | null;
 }) {
   const a = documents.agreement;
   const tokens = {

@@ -51,7 +51,7 @@ function items(slug: string, counts: Counts): Item[] {
   ];
 }
 
-export function NavIcon({ name, size = 16 }: { name: IconName; size?: number }) {
+function NavIcon({ name, size = 16 }: { name: IconName; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", "aria-hidden": true } as const;
   const stroke = { stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   if (name === "grid")

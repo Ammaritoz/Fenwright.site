@@ -2,7 +2,7 @@ import type { Client, DocRecord, FeedbackDoc } from "@/content/clients/types";
 import { DocShell, DocSection, DocCallout } from "@/components/portal/DocShell";
 import { FeedbackForm } from "@/components/portal/FeedbackForm";
 import { documents } from "@/config/documents";
-import type { FeedbackSubmission } from "@/lib/airtable";
+import type { SignedRecord } from "@/lib/airtable";
 
 /** Client experience survey. Ratings plus the three questions worth asking. */
 export function Feedback({
@@ -15,7 +15,7 @@ export function Feedback({
   doc: DocRecord;
   payload: FeedbackDoc;
   /** Set when this feedback has already been sent (read from Airtable). */
-  submission?: FeedbackSubmission | null;
+  submission?: SignedRecord | null;
 }) {
   return (
     <DocShell

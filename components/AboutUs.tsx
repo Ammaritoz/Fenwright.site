@@ -24,7 +24,7 @@ function External() {
  */
 export function AboutUs() {
   return (
-    <section id="about" className="section bg-paper py-24 text-ink sm:py-36">
+    <section id="about" className="bg-paper py-24 text-ink sm:py-36">
       <div className="container-px">
         <Reveal className="max-w-3xl">
           <p className="kicker text-accent">{a.kicker}</p>

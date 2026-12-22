@@ -15,7 +15,7 @@ export type IntakeLink = { prospect: string; expires: number };
 
 const PROSPECT_RE = /^[a-z0-9][a-z0-9-]{1,60}$/;
 
-export function intakeSecret(): string {
+function intakeSecret(): string {
   const s = process.env.INTAKE_LINK_SECRET;
   if (!s || s.length < 32) throw new Error("INTAKE_LINK_SECRET must be set (32+ characters)");
   return s;

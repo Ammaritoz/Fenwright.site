@@ -1,21 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { postMessage, type ActionState } from "@/app/portal/[client]/actions";
 import { night } from "@/components/portal/night";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 const initial: ActionState = {};
-
-function Send({ recheck }: { recheck: boolean }) {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className={night.btnPrimary}>
-      {pending ? "Sending..." : recheck ? "Ask for a recheck" : "Send"}
-    </button>
-  );
-}
 
 /**
  * Write on a finding or report thread. Sends only the slug, the topic and the
@@ -42,7 +34,8 @@ export function MessageForm({
   const [length, setLength] = useState(0);
   const form = useRef<HTMLFormElement>(null);
   const router = useRouter();
-  const id = `msg-${topic.replace(/[^A-Za-z0-9-]/g, "-")}`;
+  // Not the topic: the same CVE can have a row, and so a form, per product.
+  const id = useId();
 
   useEffect(() => {
     if (!state.ok) return;
@@ -110,7 +103,9 @@ export function MessageForm({
           {hint}
           {length > max * 0.8 && <span className="ml-2 font-mono">{length}/{max}</span>}
         </p>
-        <Send recheck={recheck} />
+        <SubmitButton busy="Sending..." className={night.btnPrimary}>
+          {recheck ? "Ask for a recheck" : "Send"}
+        </SubmitButton>
       </div>
       {state.error && (
         <p role="alert" className="text-sm text-signal-orange">

@@ -41,7 +41,7 @@ export function questionItemId(q: { cve: string; question: string }): string {
   return `question:${q.cve}:${shortHash(q.question)}`;
 }
 
-export const STAGE_LABELS: Record<string, string> = {
+const STAGE_LABELS: Record<string, string> = {
   early_warning: "24-hour early warning",
   notification: "72-hour notification",
   final: "final report",

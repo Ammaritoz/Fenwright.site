@@ -32,7 +32,7 @@ function getRedis(): Redis | null {
 export async function addUnsubscribe(email: string): Promise<boolean> {
   const r = getRedis();
   if (!r) {
-    console.warn("[fenwright] Upstash not configured, cannot record unsubscribe:", email);
+    console.warn("[fenwright] Upstash not configured, cannot record unsubscribe");
     return false;
   }
   try {

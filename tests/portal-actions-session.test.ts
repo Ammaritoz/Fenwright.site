@@ -41,7 +41,7 @@ vi.mock("@/lib/portal/dashboard", () => ({
 const { createInvoiceCheckout } = vi.hoisted(() => ({
   createInvoiceCheckout: vi.fn(async (..._a: unknown[]) => ({ ok: true as const, url: "https://checkout.stripe.com/c/pay/cs_test_1" })),
 }));
-vi.mock("@/lib/portal/checkout", () => ({ createInvoiceCheckout, returnBaseUrl: () => "https://www.fenwright.ie", stripePaidAmount: async () => 0 }));
+vi.mock("@/lib/portal/checkout", () => ({ createInvoiceCheckout, returnBaseUrl: () => "https://www.fenwright.ie" }));
 const { createSubscriptionCheckout, createBillingPortal } = vi.hoisted(() => ({
   createSubscriptionCheckout: vi.fn(async (..._a: unknown[]) => ({ ok: true as const, url: "https://checkout.stripe.com/c/pay/cs_test_2" })),
   createBillingPortal: vi.fn(async (..._a: unknown[]) => ({ ok: true as const, url: "https://billing.stripe.com/p/session/test_1" })),

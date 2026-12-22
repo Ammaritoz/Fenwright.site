@@ -7,8 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
  * and is not settable by the client, so it is always preferred. The header
  * fallbacks exist for local dev and non-Vercel proxies; note that on a host
  * which does NOT overwrite them, both `x-real-ip` and `x-forwarded-for` are
- * attacker-controlled and the per-IP limits degrade to nothing. The global
- * daily caps are the backstop for that case.
+ * attacker-controlled and the per-IP limits degrade to nothing.
  */
 export function clientIp(req: NextRequest): string {
   if (req.ip) return req.ip;
@@ -29,20 +28,16 @@ export function clientIpFromHeaders(h: Headers): string {
   return "0.0.0.0";
 }
 
-/** Normalise a phone key for rate-limit identifiers. */
-export function phoneKey(phone: string): string {
-  return phone.replace(/[^\d+]/g, "");
-}
-
 /** Nothing this API accepts is anywhere near this big. */
 const MAX_BODY_BYTES = 16 * 1024;
 
 /**
  * Reject anything that is not a genuine same-origin JSON call.
  *
- * These endpoints spend real money (Anthropic tokens, SMS) and are
- * unauthenticated, so the only thing standing between a visitor's browser and
- * an attacker-triggered send is origin checking. Two independent gates:
+ * These endpoints are unauthenticated and have side effects (upload links, a
+ * text to the operator, the unsubscribe list), so the only thing standing
+ * between a visitor's browser and an attacker-triggered call is origin
+ * checking. Two independent gates:
  *
  *  1. Content-Type must be exactly application/json. An HTML <form> can only
  *     ever send text/plain, application/x-www-form-urlencoded or

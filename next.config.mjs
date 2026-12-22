@@ -1,6 +1,6 @@
 /**
- * Security headers for a marketing page that embeds the Cal.com EU booking
- * iframe and collects PII in forms.
+ * Security headers for a site that embeds the Cal.com booking iframe and
+ * serves a private client portal.
  *
  *   - HSTS: force HTTPS (Vercel serves HTTPS; this pins it and enables preload).
  *   - X-Content-Type-Options: stop MIME sniffing.
@@ -8,7 +8,7 @@
  *   - Permissions-Policy: deny powerful features the site never uses.
  *   - X-Frame-Options + CSP frame-ancestors 'self': clickjacking protection.
  *   - Content-Security-Policy: restricts where scripts/frames/connections can
- *     come from to self + the Cal.com EU embed origin.
+ *     come from to self + the Cal.com embed origin.
  *
  * CSP notes:
  *   - 'unsafe-inline' is required for script-src because Next.js App Router

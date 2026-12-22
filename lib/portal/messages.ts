@@ -19,7 +19,7 @@ export const MAX_MESSAGE = 2000;
 export const REPLY_TIMES = { messageBusinessDays: 1, recheckBusinessDays: 2 } as const;
 
 /** How long a new reply from us stays in the client's "Needs you" list. */
-export const REPLY_FRESH_DAYS = 7;
+const REPLY_FRESH_DAYS = 7;
 
 export const findingTopic = (cve: string) => cve;
 export const reportTopic = (cve: string, stage: string) => `report:${cve}:${stage}`;

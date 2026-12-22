@@ -2,31 +2,8 @@ import { site } from "@/config/site";
 
 type Variant = "ink" | "paper";
 
-type Props = {
-  /** color scheme: on light surfaces vs on the dark ink surface */
-  variant?: Variant;
-  className?: string;
-  showWordmark?: boolean;
-};
-
 /**
- * The Fenwright rule: hairlines and the W wave (built by
- * scripts/make-brand.mjs). Used standalone as a section divider, and inside
- * `Logo` for the full lockup.
- */
-export function WaveRule({
-  className = "",
-  variant = "ink",
-}: {
-  className?: string;
-  variant?: Variant;
-}) {
-  const src = variant === "paper" ? "/brand/rule-paper.png" : "/brand/rule-ink.png";
-  return <img src={src} alt="" aria-hidden="true" className={className} />;
-}
-
-/**
- * The same rule at any width: hairline, the W flourish, hairline.
+ * The Fenwright rule at any width: hairline, the W flourish, hairline.
  *
  * Stretching the whole image distorts the W, and clamping its height squashes
  * it. So the rule is cut into pieces (scripts/make-brand.mjs): a thin slice of
@@ -43,12 +20,11 @@ export function SignatureRule({
   variant?: Variant;
   height?: number;
 }) {
-  const tone = variant === "paper" ? "paper" : "ink";
-  const line = `/brand/rule-line-${tone}.png`;
+  const line = `/brand/rule-line-${variant}.png`;
   return (
     <div aria-hidden="true" className={`flex w-full items-center ${className}`} style={{ height }}>
       <img src={line} alt="" className="h-full min-w-0 flex-1 object-fill" style={{ width: 0 }} />
-      <img src={`/brand/rule-center-${tone}.png`} alt="" className="h-full w-auto shrink-0" />
+      <img src={`/brand/rule-center-${variant}.png`} alt="" className="h-full w-auto shrink-0" />
       <img src={line} alt="" className="h-full min-w-0 flex-1 object-fill" style={{ width: 0 }} />
     </div>
   );
@@ -59,10 +35,6 @@ export function SignatureRule({
  * transparent background. The `paper` variant is the same artwork recoloured
  * for the dark ink surface (footer).
  */
-export function Logo({ variant = "ink", className = "", showWordmark = true }: Props) {
-  if (!showWordmark) {
-    return <WaveRule className={`h-2 w-auto ${className}`} variant={variant} />;
-  }
-  const src = variant === "paper" ? "/brand/logo-paper.png" : "/brand/logo-ink.png";
-  return <img src={src} alt={site.brand.wordmark} className={`h-10 w-auto ${className}`} />;
+export function Logo({ variant = "ink", className = "" }: { variant?: Variant; className?: string }) {
+  return <img src={`/brand/logo-${variant}.png`} alt={site.brand.wordmark} className={`h-10 w-auto ${className}`} />;
 }

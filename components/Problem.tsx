@@ -5,7 +5,7 @@ import { Reveal } from "@/components/Reveal";
 export function Problem() {
   const p = site.problem;
   return (
-    <section id="problem" className="section bg-paper pt-24 text-ink sm:pt-36">
+    <section id="problem" className="bg-paper pt-24 text-ink sm:pt-36">
       <div className="container-px">
         <Reveal className="mx-auto max-w-4xl text-center">
           <p className="kicker text-accent">{p.kicker}</p>

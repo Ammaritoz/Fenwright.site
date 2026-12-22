@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { unlockPortal, type ActionState } from "@/app/portal/[client]/actions";
 import { night } from "@/components/portal/night";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 const initialState: ActionState = {};
 
@@ -11,15 +12,6 @@ const initialState: ActionState = {};
 function formatPasscode(raw: string): string {
   const core = raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 10);
   return core.length > 5 ? `${core.slice(0, 5)}-${core.slice(5)}` : core;
-}
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className={`${night.btnPrimary} mt-5 h-11 w-full`}>
-      {pending ? "Checking..." : "Open my documents"}
-    </button>
-  );
 }
 
 /**
@@ -68,7 +60,9 @@ export function UnlockForm({ slug, next }: { slug: string; next: string | null }
         </p>
       )}
 
-      <SubmitButton />
+      <SubmitButton busy="Checking..." className={`${night.btnPrimary} mt-5 h-11 w-full`}>
+        Open my documents
+      </SubmitButton>
     </form>
   );
 }

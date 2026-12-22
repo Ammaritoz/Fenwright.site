@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * getAgreementAcceptance builds an Airtable formula from a client slug and a
  * document slug. Both come from the client registry in normal use, but the
  * escaping is what keeps a stray quote from rewriting the filter, so it is
- * tested directly. As in airtable.test.ts, this asserts what the code SENDS,
- * not what Airtable will accept.
+ * tested directly. The SDK is mocked, so this asserts what the code SENDS, not
+ * what Airtable will accept; `npm run airtable:check` covers that.
  */
-const { select, firstPage, create } = vi.hoisted(() => ({ select: vi.fn(), firstPage: vi.fn(), create: vi.fn() }));
+const { select, firstPage, all, create } = vi.hoisted(() => ({ select: vi.fn(), firstPage: vi.fn(), all: vi.fn(), create: vi.fn() }));
 
 vi.mock("airtable", () => ({
   default: class FakeAirtable {
@@ -21,7 +21,8 @@ beforeEach(() => {
   select.mockReset();
   create.mockReset();
   firstPage.mockReset();
-  select.mockReturnValue({ firstPage });
+  all.mockReset();
+  select.mockReturnValue({ firstPage, all });
   vi.stubEnv("AIRTABLE_RECORDS_API_KEY", "test-key-do-not-use-in-production");
   vi.stubEnv("AIRTABLE_RECORDS_BASE_ID", "appTestRecords");
 });
@@ -142,14 +143,44 @@ describe("completions", () => {
 
   it("throws on failure so the client is told, and returns an empty set when it cannot list", async () => {
     firstPage.mockRejectedValue(new Error("403"));
+    all.mockRejectedValue(new Error("403"));
     const { logCompletion, listCompletions } = await import("@/lib/airtable");
     await expect(logCompletion(input)).rejects.toBeTruthy();
     await expect(listCompletions("acme-1234abcd")).resolves.toEqual(new Set());
   });
 
-  it("lists the item ids a client has completed", async () => {
-    firstPage.mockResolvedValue([{ fields: { ItemId: "a" } }, { fields: { ItemId: "b" } }]);
+  it("lists every item a client has completed, not just Airtable's first page of 100", async () => {
+    all.mockResolvedValue([{ fields: { ItemId: "a" } }, { fields: { ItemId: "b" } }]);
     const { listCompletions } = await import("@/lib/airtable");
     await expect(listCompletions("acme-1234abcd")).resolves.toEqual(new Set(["a", "b"]));
+  });
+});
+
+describe("messages", () => {
+  const row = (id: string, fields: Record<string, unknown>, createdTime = "2027-01-01T00:00:00.000Z") => ({
+    id,
+    fields: { Topic: "CVE-2026-1", Author: "Client", Body: "hello", ...fields },
+    _rawJson: { createdTime },
+  });
+
+  it("stores a message starting with a dash safely, and shows it back as it was written", async () => {
+    const { logMessage, listMessages } = await import("@/lib/airtable");
+    await logMessage({ clientSlug: "a", topic: "CVE-2026-1", body: "- not in our build", recheck: null, ip: "203.0.113.9" });
+    const stored = create.mock.calls[0][0][0].fields.Body;
+    expect(stored).toBe("'- not in our build");
+
+    all.mockResolvedValue([row("r1", { Body: stored, CreatedAt: "2027-01-02T00:00:00.000Z" })]);
+    expect((await listMessages("a"))[0].body).toBe("- not in our build");
+  });
+
+  it("returns the newest messages, oldest first, including a reply typed into Airtable without a time", async () => {
+    all.mockResolvedValue([
+      row("new", { CreatedAt: "2027-01-03T00:00:00.000Z" }),
+      row("old", { CreatedAt: "2027-01-01T00:00:00.000Z" }),
+      row("reply", { Author: "Fenwright" }, "2027-01-02T00:00:00.000Z"),
+    ]);
+    const { listMessages } = await import("@/lib/airtable");
+    expect((await listMessages("a")).map((m) => m.id)).toEqual(["old", "reply", "new"]);
+    expect(select.mock.calls[0][0].sort).toEqual([{ field: "CreatedAt", direction: "desc" }]);
   });
 });

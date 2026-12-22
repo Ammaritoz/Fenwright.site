@@ -49,7 +49,7 @@ export function monthView(data: DashboardData, period: string, now: Date): Month
   return { period, isCurrent, metrics, previous, points };
 }
 
-export function previousPeriod(period: string): string {
+function previousPeriod(period: string): string {
   const [y, m] = period.split("-").map(Number);
   return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
 }

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("server-only", () => ({}));
 
 import { getClient } from "@/content/clients";
 import { bearerOk, noticeFor } from "@/lib/portal/billing-jobs";

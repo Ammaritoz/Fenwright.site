@@ -5,17 +5,6 @@
  * not in the components. No em dashes anywhere in visitor-facing copy.
  */
 
-export type Industry = {
-  /** stable id, used in API payloads */
-  id: string;
-  /** label shown in the picker */
-  label: string;
-  /** prefilled example enquiry for the demo input */
-  exampleEnquiry: string;
-  /** honest comparison line vs typical response time for this trade */
-  averageLine: string;
-};
-
 export const site = {
   brand: {
     name: "Fenwright",
@@ -126,17 +115,6 @@ export const site = {
     source:
       "Sources: Regulation (EU) 2024/2847, Article 14; ONEKEY IoT/OT Cybersecurity Report 2026 (vendor survey of 200 German industrial firms).",
   },
-
-  // Used by the contact API's validation (lib/industry.ts). One generic entry
-  // now that the trade-specific demo is gone.
-  industries: [
-    {
-      id: "other",
-      label: "Other",
-      exampleEnquiry: "Hi, can you tell me more about how this works and what it costs?",
-      averageLine: "",
-    },
-  ] as Industry[],
 
   howItWorks: {
     kicker: "How it works",
@@ -304,8 +282,6 @@ export const site = {
     link: process.env.NEXT_PUBLIC_CALCOM_LINK || "fenwright/30min",
     // Origin the embed iframe + embed.js load from (app.cal.eu for EU, app.cal.com for the default cloud).
     origin: process.env.NEXT_PUBLIC_CALCOM_ORIGIN || "https://app.cal.com",
-    // Public booking URL base used in the SMS text-back link.
-    bookingBase: process.env.NEXT_PUBLIC_CALCOM_BOOKING_BASE || "https://cal.com",
   },
 
   // Legal / imprint details, surfaced in the footer and on /privacy. Blank
@@ -333,5 +309,3 @@ export const site = {
     privacyLastUpdated: "17 November 2026",
   },
 } as const;
-
-export type Site = typeof site;

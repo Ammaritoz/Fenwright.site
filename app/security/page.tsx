@@ -37,7 +37,7 @@ export default function SecurityPage() {
     <>
       <Nav />
       <main id="main">
-        <section className="section pt-32 pb-24 sm:pt-40">
+        <section className="pt-32 pb-24 sm:pt-40">
           <div className="container-px">
             <div className="mx-auto max-w-3xl">
               <Link

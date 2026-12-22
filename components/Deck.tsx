@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Roll } from "@/components/Roll";
 
 export type DeckCard =
@@ -11,7 +11,7 @@ type Props = {
   cards: DeckCard[];
   /** the surface the deck sits on */
   tone?: "dark" | "light";
-  /** names the deck for screen readers, e.g. "How the leads work" */
+  /** names the deck for screen readers, e.g. "How it works" */
   label: string;
 };
 
@@ -37,9 +37,7 @@ export function Deck({ cards, tone = "dark", label }: Props) {
   useLayoutEffect(() => {
     const el = column.current;
     if (!el) return;
-    const measure = () => {
-      setVw(document.documentElement.clientWidth);
-    };
+    const measure = () => setVw(document.documentElement.clientWidth);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -56,14 +54,7 @@ export function Deck({ cards, tone = "dark", label }: Props) {
   const cardW = vw ? (block - GAP * (Math.ceil(perView) - 1)) / perView : 0;
   const offset = vw / 2 - (active * (cardW + GAP) + cardW / 2);
 
-  const go = useCallback(
-    (i: number) => setActive(Math.max(0, Math.min(cards.length - 1, i))),
-    [cards.length]
-  );
-
-  useEffect(() => {
-    if (active > cards.length - 1) setActive(cards.length - 1);
-  }, [active, cards.length]);
+  const go = (i: number) => setActive(Math.max(0, Math.min(cards.length - 1, i)));
 
   const dark = tone === "dark";
   // Neighbouring cards alternate between two shades, as Optiver's do.
@@ -127,7 +118,7 @@ export function Deck({ cards, tone = "dark", label }: Props) {
               >
                 <div
                   className="grid aspect-[4/5] transition-[grid-template-rows] duration-500 ease-out motion-reduce:transition-none"
-                  style={{ gridTemplateRows: rows } as CSSProperties}
+                  style={{ gridTemplateRows: rows }}
                 >
                   <div className="min-h-0" />
                   <button

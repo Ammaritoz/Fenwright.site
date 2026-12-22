@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { openBillingPortal, startSubscription, type ActionState } from "@/app/portal/[client]/actions";
 import { night } from "@/components/portal/night";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 /**
  * The client's two billing controls. Each sends only the slug (and the chosen
@@ -13,15 +14,6 @@ import { night } from "@/components/portal/night";
 const initial: ActionState = {};
 
 export type IntervalOption = { value: string; label: string; price: string; per: string };
-
-function Submit({ label, busy, primary }: { label: string; busy: string; primary?: boolean }) {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className={`${primary ? night.btnPrimary : night.btn} w-full`}>
-      {pending ? busy : label}
-    </button>
-  );
-}
 
 export function SubscribeForm({ slug, options, initialValue }: { slug: string; options: IntervalOption[]; initialValue: string }) {
   const [state, action] = useFormState(startSubscription, initial);
@@ -56,7 +48,9 @@ export function SubscribeForm({ slug, options, initialValue }: { slug: string; o
           ))}
         </div>
       </fieldset>
-      <Submit label="Set up automatic payment" busy="Opening payment page..." primary />
+      <SubmitButton busy="Opening payment page..." className={`${night.btnPrimary} w-full`}>
+        Set up automatic payment
+      </SubmitButton>
       {state.error && (
         <p role="alert" className="text-sm text-signal-orange">
           {state.error}
@@ -71,7 +65,9 @@ export function ManageBillingForm({ slug }: { slug: string }) {
   return (
     <form action={action}>
       <input type="hidden" name="slug" value={slug} />
-      <Submit label="Manage billing" busy="Opening..." />
+      <SubmitButton busy="Opening..." className={`${night.btn} w-full`}>
+        Manage billing
+      </SubmitButton>
       {state.error && (
         <p role="alert" className="mt-2 text-sm text-signal-orange">
           {state.error}

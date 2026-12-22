@@ -12,7 +12,7 @@ export function HowItWorks() {
     ...h.steps.map((s) => ({ kind: "text" as const, title: s.title, body: s.body })),
   ];
   return (
-    <section id="how-it-works" className="section bg-paper-alt py-24 text-ink sm:py-36">
+    <section id="how-it-works" className="bg-paper-alt py-24 text-ink sm:py-36">
       <div className="container-px">
         <Reveal className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
           <div className="max-w-2xl">

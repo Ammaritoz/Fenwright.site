@@ -32,7 +32,7 @@ import {
  * queued, mint = live or improving) and always comes with a word.
  */
 
-export function Panel({
+function Panel({
   title,
   action,
   children,
@@ -604,6 +604,9 @@ const day = (iso: string) => formatDate(iso.slice(0, 10));
 
 export function PlanCard({ plan }: { plan: PlanBilling }) {
   const { billing } = plan;
+  // An open invoice is normal while a direct debit is being collected; it is
+  // only a problem once the charge failed or the due date passed.
+  const failed = billing.state === "past-due" ? billing.overdue : null;
   return (
     <Panel title="Your plan" action={<span className="text-[0.8rem] text-night-mute">{plan.planName}</span>}>
       {billing.state === "unavailable" ? (
@@ -628,18 +631,18 @@ export function PlanCard({ plan }: { plan: PlanBilling }) {
               <span className="text-[0.8rem] tracking-normal text-night-mute">per {billing.interval === "monthly" ? "month" : "quarter"}</span>
             )}
           </p>
-          {billing.overdue ? (
+          {failed ? (
             <div className="rounded-lg border border-signal-amber/40 bg-signal-amber/[0.07] px-3.5 py-3 text-[0.82rem] leading-relaxed text-night-text">
-              {billing.overdue.paused ? (
+              {failed.paused ? (
                 <>
                   <strong className="font-medium text-signal-amber">Monitoring is paused</strong> until{" "}
-                  {plan.money(billing.overdue.invoice.amount)} from {day(billing.overdue.invoice.created)} is paid. It resumes
+                  {plan.money(failed.invoice.amount)} from {day(failed.invoice.created)} is paid. It resumes
                   within one business day of payment.
                 </>
               ) : (
                 <>
                   <strong className="font-medium text-signal-amber">Payment did not go through.</strong> Pay{" "}
-                  {plan.money(billing.overdue.invoice.amount)} by {day(billing.overdue.pauseAt)} to keep monitoring running.
+                  {plan.money(failed.invoice.amount)} by {day(failed.pauseAt)} to keep monitoring running.
                 </>
               )}
             </div>
@@ -655,8 +658,8 @@ export function PlanCard({ plan }: { plan: PlanBilling }) {
             </p>
           )}
           <div className="flex flex-col gap-2">
-            {billing.overdue?.invoice.hostedUrl && (
-              <a href={billing.overdue.invoice.hostedUrl} target="_blank" rel="noopener noreferrer" className={`${night.btnPrimary} w-full`}>
+            {failed?.invoice.hostedUrl && (
+              <a href={failed.invoice.hostedUrl} target="_blank" rel="noopener noreferrer" className={`${night.btnPrimary} w-full`}>
                 Pay now<span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
@@ -668,8 +671,8 @@ export function PlanCard({ plan }: { plan: PlanBilling }) {
                 <li key={inv.number ?? inv.created} className="flex items-center justify-between gap-3 border-b border-night-rule py-2 text-[0.8rem]">
                   <span className="text-night-dim">{day(inv.periodStart ?? inv.created)}</span>
                   <span className="font-mono text-night-text">{plan.money(inv.amount)}</span>
-                  <span className={inv.status === "paid" ? "text-night-mute" : "text-signal-amber"}>
-                    {inv.status === "paid" ? "Paid" : inv.status === "open" ? "Owing" : "Void"}
+                  <span className={inv.status === "open" && failed ? "text-signal-amber" : "text-night-mute"}>
+                    {inv.status === "paid" ? "Paid" : inv.status === "open" ? (failed ? "Owing" : "Collecting") : "Void"}
                   </span>
                   {inv.pdfUrl ? (
                     <a href={inv.pdfUrl} target="_blank" rel="noopener noreferrer" className="text-night-dim hover:text-night-text">

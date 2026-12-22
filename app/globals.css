@@ -9,10 +9,9 @@
   }
 
   html {
+    /* No scroll-padding: every linked section has enough top padding to sit
+       under the fixed nav, so a link lands exactly on the section edge. */
     scroll-behavior: smooth;
-    /* No offset: every linked section has enough top padding to sit under
-       the fixed nav, so a link lands exactly on the section edge. */
-    scroll-padding-top: 0;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -181,13 +180,9 @@
   .btn-primary:disabled:hover {
     @apply border-white/30 bg-ink text-white;
   }
-
-  .section {
-    @apply scroll-mt-0;
-  }
 }
 
-/* Hero ledger strike-through. A background line rather than text-decoration so
+/* Example-week strike-through (components/WeekLedger.tsx). A background line rather than text-decoration so
    it can be drawn, and an inline box so it carries across wrapped lines. */
 .ledger-strike {
   background-image: linear-gradient(#8A97AA, #8A97AA);
@@ -216,23 +211,6 @@
   to {
     background-size: 100% 1px;
     color: #8A97AA;
-  }
-}
-
-/* Blinking caret for the typing demo */
-.caret::after {
-  content: "";
-  display: inline-block;
-  width: 2px;
-  height: 1.05em;
-  margin-left: 2px;
-  vertical-align: text-bottom;
-  background: currentColor;
-  animation: blink 1s steps(1) infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .caret::after {
-    animation: none;
   }
 }
 
@@ -266,10 +244,6 @@
    Tailwind's `print:` variants handle per-component tweaks; this block covers
    what has to be global. */
 @media print {
-  html {
-    scroll-padding-top: 0;
-  }
-
   /* Backgrounds do not print by default in most browsers, and a warm paper
      tint costs toner for no benefit. Force the page white and the text black
      so the result is legible photocopied, faxed by an accountant, or read on
@@ -303,10 +277,6 @@
   thead,
   tr {
     break-inside: avoid;
-  }
-
-  a[href]::after {
-    content: "";
   }
 
   @page {

@@ -92,7 +92,7 @@ function memLimit(
 
 /**
  * Consume one token from a named limiter for the given identifier.
- * `name` groups a limiter family (e.g. "demo-reply"), identifier is usually an IP or phone.
+ * `name` groups a limiter family (e.g. "portal-unlock"); the identifier is usually an IP.
  */
 export async function rateLimit(
   name: string,
@@ -107,39 +107,3 @@ export async function rateLimit(
   }
   return memLimit(name, identifier, tokens, window);
 }
-
-/**
- * A simple monotonic daily counter, used for the global demo SMS cap.
- * Returns the value AFTER incrementing. Uses Upstash INCR + EXPIRE, or memory.
- */
-export async function incrementDailyCounter(name: string): Promise<number> {
-  warnOnce();
-  const day = new Date().toISOString().slice(0, 10); // YYYY-MM-DD (UTC)
-  const key = `fenwright:count:${name}:${day}`;
-
-  if (hasUpstash) {
-    if (!redis) {
-      redis = new Redis({
-        url: process.env.UPSTASH_REDIS_REST_URL!,
-        token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-      });
-    }
-    const value = await redis.incr(key);
-    if (value === 1) {
-      // first write today: expire after 48h so it self-cleans
-      await redis.expire(key, 60 * 60 * 48);
-    }
-    return value;
-  }
-
-  const now = Date.now();
-  const bucket = memStore.get(key);
-  if (!bucket || bucket.resetAt <= now) {
-    memStore.set(key, { count: 1, resetAt: now + 864e5 });
-    return 1;
-  }
-  bucket.count += 1;
-  return bucket.count;
-}
-
-export const usingUpstash = hasUpstash;

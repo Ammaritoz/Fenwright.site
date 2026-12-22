@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { visibleDocs } from "@/content/clients";
 import type { Client, ThankYouDoc } from "@/content/clients/types";
 import { DocShell, DocSection, DocList, DocText } from "@/components/portal/DocShell";
 import { Field, FieldGrid } from "@/components/portal/Field";
@@ -6,7 +7,7 @@ import { formatDate } from "@/lib/portal/format";
 
 /** Project close. The document that decides whether there is a second project. */
 export function ThankYou({ client, payload }: { client: Client; payload: ThankYouDoc }) {
-  const feedbackDoc = client.docs.find((d) => d.payload.type === "feedback");
+  const feedbackDoc = visibleDocs(client).live.find((d) => d.payload.type === "feedback");
 
   return (
     <DocShell
@@ -37,8 +38,8 @@ export function ThankYou({ client, payload }: { client: Client; payload: ThankYo
         <DocSection title="One favour">
           <DocText>
             If we did right by you, two minutes of feedback helps us more than anything
-            else. It tells us what to keep doing, and it helps the next owner deciding
-            whether to trust us with their front door.
+            else. It tells us what to keep doing, and it helps the next manufacturer
+            deciding whether to work with us.
           </DocText>
           <Link
             href={`/portal/${client.slug}/${feedbackDoc.slug}`}

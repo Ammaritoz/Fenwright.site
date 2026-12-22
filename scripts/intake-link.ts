@@ -15,6 +15,10 @@ if (!prospect) {
   process.exit(1);
 }
 const days = Number(daysArg ?? intake.defaultLinkDays);
+if (!(days > 0)) {
+  console.error(`"${daysArg}" is not a number of days.`);
+  process.exit(1);
+}
 const expires = Math.floor(Date.now() / 1000) + days * 86400;
 const base = process.env.SITE_URL ?? "https://www.fenwright.ie";
 console.log(`${base}/upload/${signIntakeToken(prospect, expires)}`);

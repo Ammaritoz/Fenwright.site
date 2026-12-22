@@ -4,7 +4,7 @@
  * One typed module per client under content/clients/. TypeScript rather than
  * JSON on purpose: a missing invoice due date should be a build failure, not
  * `undefined` rendered on a document a paying client is reading. This mirrors
- * how config/site.ts and config/personas.ts already treat data as typed
+ * how config/site.ts and config/plans.ts already treat data as typed
  * modules rather than loose config.
  */
 
@@ -35,7 +35,7 @@ export type DocType =
 
 // --- Shared building blocks -------------------------------------------------
 
-export type Person = {
+type Person = {
   name: string;
   /** e.g. "Practice Manager". Optional; omitted cleanly when blank. */
   role?: string;
@@ -52,7 +52,7 @@ export type LineItem = {
   unitPrice: Money;
 };
 
-export type PaymentMilestone = {
+type PaymentMilestone = {
   label: string;
   amount: Money;
   /** Free text rather than IsoDate: real schedules say "on signature". */
@@ -249,7 +249,7 @@ export type PackagesDoc = {
   intro?: string;
 };
 
-export type DocPayload =
+type DocPayload =
   | AgreementDoc
   | WelcomeDoc
   | InvoiceDoc

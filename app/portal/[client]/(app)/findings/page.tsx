@@ -58,11 +58,16 @@ function openCount(data: DashboardData): number {
 }
 
 /**
- * The pipeline caps the findings list (most serious first). Say so, rather than
- * let a client think the list is everything that is open.
+ * The pipeline caps the findings list (most serious first), and lists a "not
+ * affected" one only when it is notable. What is open or closed but not listed
+ * is counted, rather than letting a client think the list is everything.
  */
-function hiddenCount(data: DashboardData): number {
-  return Math.max(0, openCount(data) - data.findings.length);
+function unlisted(data: DashboardData): { open: number; closed: number } {
+  const listedClosed = data.findings.filter((f) => f.status === "not_affected").length;
+  return {
+    open: Math.max(0, openCount(data) - (data.findings.length - listedClosed)),
+    closed: Math.max(0, data.totals.notAffected - listedClosed),
+  };
 }
 
 export default async function FindingsPage({
@@ -78,6 +83,7 @@ export default async function FindingsPage({
   const [result, messages] = await Promise.all([getDashboard(client.slug), getMessages(client.slug)]);
   const threads = threadsByTopic(messages);
   const now = new Date();
+  const hidden = result.ok ? unlisted(result.data) : { open: 0, closed: 0 };
 
   return (
     <div className="mx-auto max-w-[76rem]">
@@ -108,7 +114,7 @@ export default async function FindingsPage({
               </h2>
               <span className="font-mono text-[0.75rem] text-night-mute">
                 {result.data.findings.length.toLocaleString("en-IE")}
-                {hiddenCount(result.data) > 0 ? ` of ${openCount(result.data).toLocaleString("en-IE")}` : ""}
+                {hidden.open > 0 ? ` of ${(result.data.findings.length + hidden.open).toLocaleString("en-IE")}` : ""}
               </span>
             </div>
 
@@ -130,12 +136,14 @@ export default async function FindingsPage({
                     <span />
                   </div>
                   <ul>
-                    {result.data.findings.map((f) => {
+                    {result.data.findings.map((f, i, all) => {
+                      // The same CVE can match several products. Links go to the first.
+                      const first = all.findIndex((x) => x.cve === f.cve) === i;
                       const st = STATUS[f.status];
                       const dot = colorForProduct(result.data, f.product);
                       const thread = threads.get(findingTopic(f.cve));
                       return (
-                        <li key={`${f.cve}-${f.component}-${f.product}`} id={f.cve} className="scroll-mt-24 border-t border-night-rule">
+                        <li key={`${f.cve}-${f.component}-${f.product}`} id={first ? f.cve : undefined} className="scroll-mt-24 border-t border-night-rule">
                           <details className="group open:bg-night-raised/50" open={searchParams?.open === f.cve || undefined}>
                             <summary
                               className={`${COLS} cursor-pointer list-none px-5 py-3.5 hover:bg-night-raised/40 sm:px-6 [&::-webkit-details-marker]:hidden`}
@@ -235,11 +243,11 @@ export default async function FindingsPage({
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-night-rule px-5 py-3.5 text-[0.8rem] text-night-mute sm:px-6">
               <span>
-                {result.data.totals.notAffected.toLocaleString("en-IE")} more matches checked and closed as not affecting your
+                {hidden.closed.toLocaleString("en-IE")} more matches checked and closed as not affecting your
                 products.
               </span>
-              {hiddenCount(result.data) > 0 && (
-                <span>{hiddenCount(result.data).toLocaleString("en-IE")} more open ones appear here as we work through them.</span>
+              {hidden.open > 0 && (
+                <span>{hidden.open.toLocaleString("en-IE")} more open ones appear here as we work through them.</span>
               )}
             </div>
           </section>

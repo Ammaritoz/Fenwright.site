@@ -50,7 +50,7 @@ export function UnsubscribeForm({ email: initialEmail }: { email: string }) {
         type="email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@yourbusiness.ie"
+        placeholder="you@company.com"
         className="mt-2 w-full rounded-lg border border-stone-300 bg-white px-4 py-3 text-ink outline-none ring-accent-500 focus:ring-2"
       />
 
@@ -67,8 +67,7 @@ export function UnsubscribeForm({ email: initialEmail }: { email: string }) {
         {status === "loading" ? "Unsubscribing..." : "Confirm unsubscribe"}
       </button>
       <p className="mt-3 text-xs text-stone-500">
-        This stops all future emails from this address. It does not affect any
-        text messages you may have consented to separately.
+        We will send nothing more to this address.
       </p>
     </div>
   );

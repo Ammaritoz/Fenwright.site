@@ -10,7 +10,7 @@ import { StackPins } from "@/components/StackPins";
 export function Services() {
   const w = site.services;
   return (
-    <section id="services" className="section bg-ink pb-24 pt-28 text-white sm:pb-36 sm:pt-36">
+    <section id="services" className="bg-ink pb-24 pt-28 text-white sm:pb-36 sm:pt-36">
       <div className="container-px">
         <Reveal className="mx-auto max-w-4xl text-center">
           <h2 className="h-section">{w.headline}</h2>

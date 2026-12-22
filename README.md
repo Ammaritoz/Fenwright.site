@@ -1,61 +1,57 @@
 # Fenwright site
 
-Marketing website for Fenwright, an AI speed-to-lead receptionist studio for small
-service businesses in Ireland and the UK. Single-page site plus serverless API
-routes. The demo runs on the same system Fenwright sells: pick an industry, watch
-an AI reply generate live, and optionally get that reply texted to your phone.
+The website and client portal for Fenwright, CRA vulnerability response for makers
+of connected products.
 
-## Stack
+- **Public site** (`/`): one page, plus `/guides`, `/security`, `/privacy`, `/unsubscribe`.
+- **Client portal** (`/portal/<slug>`): passcode-gated dashboard, findings, report
+  drafts, documents, billing and firmware upload for each client.
+- **Firmware upload** (`/upload/<token>`): the same upload for a prospect without a portal.
 
-- Next.js 14 (App Router) + TypeScript
-- Tailwind CSS
-- Anthropic Messages API (`claude-sonnet-4-6`), server-side only
-- Twilio SMS, server-side only
-- Airtable logging (`Leads` table)
-- Upstash Redis rate limiting (in-memory fallback for local dev)
-- Cal.com inline embed (`@calcom/embed-react`)
+The vulnerability data comes from the separate `fenwright-watch` pipeline.
 
 ## Getting started
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in your keys
+cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000.
+Everything starts without keys; each feature stays off until its keys are set
+([`.env.example`](.env.example) says which). To see the portal dashboard with sample
+data, set `PORTAL_DASHBOARD_FIXTURE=1` and `PORTAL_COOKIE_SECRET`.
 
-The on-screen demo (`/api/demo-reply`) needs only `ANTHROPIC_API_KEY`.
-Texting (`/api/demo-text`, `/api/contact`) also needs the Twilio vars.
-Without Upstash vars, rate limiting falls back to an in-memory limiter and logs a
-warning: production must set the Upstash vars.
+Before pushing: `npm test`, `npm run typecheck`, `npm run lint`.
 
-## Editing copy
+## Where things live
 
-All visitor-facing copy and settings live in [`config/site.ts`](config/site.ts).
-Rate-limit numbers and the daily SMS cap live in [`config/limits.ts`](config/limits.ts).
-You should not need to touch components to change wording.
+| | |
+|---|---|
+| `config/site.ts` | All public-site copy. Change wording here, not in components. |
+| `config/documents.ts`, `config/plans.ts` | Contract text, packages and prices. |
+| `content/clients/` | One file per portal client. Start with its [README](content/clients/README.md). |
+| `lib/portal/` | Portal logic: sessions, dashboard data, Stripe, messages. |
+| `lib/intake/` | Encrypted uploads to Cloudflare R2. |
+| `lib/airtable.ts` | Client records (signatures, messages, uploads, outgoing email). |
+| `db/portal/` | The Neon table the pipeline writes and the dashboard reads. |
 
-## Environment variables
+## Scripts
 
-See [`.env.example`](.env.example). Every secret is read server-side only. The
-Anthropic and Twilio keys never reach the browser. Only `NEXT_PUBLIC_CALCOM_LINK`
-is exposed to the client (it is a public booking handle).
+| | |
+|---|---|
+| `npm run portal:passcode -- "<Business>"` | Slug, passcode and hash for a new client |
+| `npm run intake:link -- <prospect-slug> [days]` | Upload link for a prospect |
+| `npm run stripe:invoice -- <slug> sprint` | One-off Stripe invoice |
+| `npm run airtable:check` | Compare the Airtable tables with what the code writes |
 
 ## API routes
 
-- `POST /api/demo-reply` — on-screen AI reply, no SMS. Rate limited per IP.
-- `POST /api/demo-text` — real single-segment SMS. Consent required, E.164 phone,
-  1/phone/24h, 3/IP/hour, global daily cap (`DEMO_SMS_DAILY_CAP`).
-- `POST /api/contact` — texts the lead back, logs to Airtable, optional n8n forward.
+- `POST /api/intake/sign`, `/api/intake/complete`: the two halves of an upload.
+- `POST /api/unsubscribe`: adds an address to the outreach suppression list.
+- `GET /api/billing/status`: who is paused for non-payment, for `fenwright-watch`.
+- `GET /api/cron/billing-notices`: daily overdue notices (Vercel cron, `vercel.json`).
 
-## Deploy (Vercel)
+## Deploying
 
-Push to a git repo, import into Vercel, add the env vars from `.env.example` in the
-Vercel project settings, and deploy. Domain `fenwright.ie` is managed in Cloudflare;
-DNS is out of scope for this repo.
-
-## Airtable
-
-Base "Fenwright", table `Leads`. Expected fields: `Name`, `Phone`, `Message`,
-`Industry`, `Source`, `Timestamp`. Missing fields are simply skipped by the logger.
+Vercel builds and publishes every push to `main` of `Ammaritoz/Fenwright.site`.

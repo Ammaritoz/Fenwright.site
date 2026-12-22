@@ -2,20 +2,12 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { markReportSubmitted, type ActionState } from "@/app/portal/[client]/actions";
 import { night } from "@/components/portal/night";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 const initialState: ActionState = {};
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className={night.btnPrimary}>
-      {pending ? "Saving..." : "Record as submitted"}
-    </button>
-  );
-}
 
 /**
  * "I've submitted it": the client's own record that they filed this draft on
@@ -47,7 +39,9 @@ export function ReportSubmittedForm({ slug, cve, stage }: { slug: string; cve: s
         I have submitted this report on ENISA&apos;s Single Reporting Platform.
       </label>
       <div>
-        <SubmitButton />
+        <SubmitButton busy="Saving..." className={night.btnPrimary}>
+          Record as submitted
+        </SubmitButton>
       </div>
       {state.error && (
         <p role="alert" className="text-sm text-signal-orange">

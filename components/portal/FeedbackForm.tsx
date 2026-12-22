@@ -1,22 +1,14 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { submitFeedback, type ActionState } from "@/app/portal/[client]/actions";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 const initialState: ActionState = {};
 const SCORES = [1, 2, 3, 4, 5];
 
 type Rating = { id: string; label: string };
 type Question = { id: string; label: string };
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className="btn-primary mt-7 disabled:opacity-60">
-      {pending ? "Sending..." : "Send feedback"}
-    </button>
-  );
-}
 
 /**
  * Ratings and free text.
@@ -184,7 +176,9 @@ export function FeedbackForm({
         </p>
       )}
 
-      <SubmitButton />
+      <SubmitButton busy="Sending..." className="btn-primary mt-7 disabled:opacity-60">
+        Send feedback
+      </SubmitButton>
     </form>
   );
 }

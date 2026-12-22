@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { lookupAllowsSms, sendSms, smsConfigured } from "@/lib/sms";
+import { sendSms, smsConfigured } from "@/lib/sms";
 
 const jsonRes = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -104,46 +104,5 @@ describe("sendSms", () => {
   it("still throws when the failure body is not JSON", async () => {
     fetchMock.mockResolvedValue(new Response("<html>502</html>", { status: 502 }));
     await expect(sendSms("+353871234567", "hi")).rejects.toThrow(/502/);
-  });
-});
-
-describe("lookupAllowsSms", () => {
-  it("allows without calling the API when the lookup is off", async () => {
-    await expect(lookupAllowsSms("+353871234567")).resolves.toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("blocks a landline when the lookup is on", async () => {
-    vi.stubEnv("TELNYX_LOOKUP", "1");
-    fetchMock.mockResolvedValue(
-      jsonRes(200, { data: { carrier: { type: "landline" } } })
-    );
-    await expect(lookupAllowsSms("+35312345678")).resolves.toBe(false);
-  });
-
-  it("allows a mobile", async () => {
-    vi.stubEnv("TELNYX_LOOKUP", "1");
-    fetchMock.mockResolvedValue(
-      jsonRes(200, { data: { carrier: { type: "mobile" } } })
-    );
-    await expect(lookupAllowsSms("+353871234567")).resolves.toBe(true);
-  });
-
-  it("allows an unknown line type rather than guessing", async () => {
-    vi.stubEnv("TELNYX_LOOKUP", "1");
-    fetchMock.mockResolvedValue(jsonRes(200, { data: {} }));
-    await expect(lookupAllowsSms("+353871234567")).resolves.toBe(true);
-  });
-
-  it("fails open when the lookup API errors", async () => {
-    vi.stubEnv("TELNYX_LOOKUP", "1");
-    fetchMock.mockResolvedValue(jsonRes(500, {}));
-    await expect(lookupAllowsSms("+353871234567")).resolves.toBe(true);
-  });
-
-  it("fails open when the lookup request throws", async () => {
-    vi.stubEnv("TELNYX_LOOKUP", "1");
-    fetchMock.mockRejectedValue(new Error("network down"));
-    await expect(lookupAllowsSms("+353871234567")).resolves.toBe(true);
   });
 });

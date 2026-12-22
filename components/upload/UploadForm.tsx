@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { encryptForFenwright } from "@/lib/intake/envelope";
 import { night } from "@/components/portal/night";
 
@@ -89,6 +89,8 @@ export function UploadForm({
   const [product, setProduct] = useState("");
   const [version, setVersion] = useState("");
   const [stage, setStage] = useState<Stage>({ kind: "idle" });
+  // Kept so a retry after the kernel config failed does not send the firmware twice.
+  const firmwareSent = useRef<{ file: File; sha256: string } | null>(null);
   const busy = stage.kind === "working";
   const maxMb = Math.round(maxBytes / 1048576);
 
@@ -124,7 +126,10 @@ export function UploadForm({
       return;
     }
     try {
-      const sent = [{ name: file.name, sha256: await sendOne(file, "firmware") }];
+      if (firmwareSent.current?.file !== file) {
+        firmwareSent.current = { file, sha256: await sendOne(file, "firmware") };
+      }
+      const sent = [{ name: file.name, sha256: firmwareSent.current.sha256 }];
       if (config) sent.push({ name: config.name, sha256: await sendOne(config, "kernel config") });
       setStage({ kind: "done", sent });
     } catch (err) {
@@ -137,8 +142,10 @@ export function UploadForm({
       <div className={`mt-6 rounded-xl border px-4 py-4 text-sm leading-relaxed ${t.done}`}>
         <p className="font-semibold">Received, encrypted.</p>
         <p className={`mt-1 ${t.doneBody}`}>
-          {stage.sent.map((s) => s.name).join(" and ")} arrived safely. We will be in touch with your First Look,
-          usually within two working days.
+          {stage.sent.map((s) => s.name).join(" and ")} arrived safely.{" "}
+          {tone === "night"
+            ? "We will email you if we need anything else."
+            : "We will be in touch with your First Look, usually within two working days."}
         </p>
         {stage.sent.map((s) => (
           <p key={s.sha256} className={`mt-3 break-all text-xs ${t.doneMeta}`}>
@@ -208,7 +215,7 @@ export function UploadForm({
       />
       <p className={`mt-2 text-xs leading-relaxed ${t.hint}`}>
         The <span className="font-mono">.config</span> from this firmware&apos;s Linux kernel build. It shows which kernel
-        parts you build, so we can rule out the rest and your First Look has fewer open questions.
+        parts you build, so we can rule out the rest and leave you fewer open questions.
       </p>
 
       <button type="button" onClick={send} disabled={!file || busy} className={`${t.button} mt-5 w-full disabled:opacity-60`}>

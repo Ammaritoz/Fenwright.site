@@ -25,7 +25,7 @@ const metrics = z.object({
 
 const count = z.number().int().nonnegative();
 
-export const dashboardSchema = z.object({
+const dashboardSchema = z.object({
   generatedAt: isoTs,
   monitoring: z.boolean(),
   products: z.array(

@@ -1,18 +1,10 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { acceptAgreement, type ActionState } from "@/app/portal/[client]/actions";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 const initialState: ActionState = {};
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button type="submit" disabled={pending} className="btn-primary mt-5 disabled:opacity-60">
-      {pending ? "Recording..." : "Agree and sign"}
-    </button>
-  );
-}
 
 /**
  * Typed acceptance of the client agreement.
@@ -89,7 +81,9 @@ export function AcceptForm({
         </p>
       )}
 
-      <SubmitButton />
+      <SubmitButton busy="Recording..." className="btn-primary mt-5 disabled:opacity-60">
+        Agree and sign
+      </SubmitButton>
     </form>
   );
 }

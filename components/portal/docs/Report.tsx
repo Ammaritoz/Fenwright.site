@@ -1,6 +1,7 @@
 import type { Client, ReportDoc } from "@/content/clients/types";
 import { DocShell, DocSection, DocCallout, DocList } from "@/components/portal/DocShell";
 import {
+  formatHours,
   formatPeriod,
   isGoodChange,
   percentChange,
@@ -19,13 +20,6 @@ import {
  * flat so a live Airtable read can replace them later without touching this
  * layout.
  */
-
-/** Hours with one decimal under ten, whole hours above: "3.5 hrs", "26 hrs". */
-function formatHours(hours: number | null): string {
-  if (hours === null) return "None yet";
-  const v = hours < 10 ? Math.round(hours * 10) / 10 : Math.round(hours);
-  return `${v} ${v === 1 ? "hr" : "hrs"}`;
-}
 
 function Metric({
   label,

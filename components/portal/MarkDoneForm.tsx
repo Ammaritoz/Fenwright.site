@@ -2,24 +2,12 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useFormState, useFormStatus } from "react-dom";
+import { useFormState } from "react-dom";
 import { markItemDone, type ActionState } from "@/app/portal/[client]/actions";
 import { night } from "@/components/portal/night";
+import { SubmitButton } from "@/components/portal/SubmitButton";
 
 const initialState: ActionState = {};
-
-function DoneButton() {
-  const { pending } = useFormStatus();
-  return (
-    <button
-      type="submit"
-      disabled={pending}
-      className={night.btn}
-    >
-      {pending ? "Saving..." : "Mark as done"}
-    </button>
-  );
-}
 
 /**
  * Clears a report draft or an engineer question from "Needs your attention".
@@ -41,7 +29,9 @@ export function MarkDoneForm({ slug, itemId }: { slug: string; itemId: string })
     <form action={formAction} className="shrink-0">
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="itemId" value={itemId} />
-      <DoneButton />
+      <SubmitButton busy="Saving..." className={night.btn}>
+        Mark as done
+      </SubmitButton>
       {state.error && (
         <p role="alert" className="mt-1.5 max-w-[16rem] text-xs text-signal-orange">
           {state.error}

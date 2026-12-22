@@ -1,16 +1,15 @@
 import { notFound } from "next/navigation";
-import { getClient } from "@/content/clients";
+import { getClient, visibleDocs } from "@/content/clients";
 import type { Client, DashboardData, InvoiceDoc } from "@/content/clients/types";
 import { documents } from "@/config/documents";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { getAgreementAcceptance, listCompletions, listUploads } from "@/lib/airtable";
 import { getMessages } from "@/lib/portal/message-data";
 import { freshReplies, threadHref, threadsByTopic, topicLabel } from "@/lib/portal/messages";
-import { questionItemId, reportHref, reportItemId } from "@/lib/portal/action-items";
 import { clientCanPayOnline, invoiceBalance, isSettled, stripePaidAmount } from "@/lib/portal/checkout";
-import { deriveActionItems, type ActionItem } from "@/lib/portal/action-items";
+import { deriveActionItems, questionItemId, reportHref, reportItemId, type ActionItem } from "@/lib/portal/action-items";
 import { formatMoney } from "@/lib/portal/format";
-import { getBilling } from "@/lib/portal/subscription";
+import { getBilling, type Billing } from "@/lib/portal/subscription";
 import { BILLING_INTERVALS, DEFAULT_INTERVAL, PLANS, periodPrice, type BillingInterval } from "@/config/plans";
 import {
   ActivityFeed,
@@ -50,9 +49,21 @@ export default async function DashboardPage({
   if (!client) notFound();
 
   const now = new Date();
-  const result = await getDashboard(client.slug);
+  const docs = visibleDocs(client).live;
+  // Each of these fails soft, so one slow service never costs the whole page.
+  const [result, done, messages, uploads, billing, signed, paid] = await Promise.all([
+    getDashboard(client.slug),
+    listCompletions(client.slug),
+    getMessages(client.slug),
+    listUploads(client.slug),
+    getBilling(client, now),
+    Promise.all(docs.map((d) => d.payload.type === "agreement" && getAgreementAcceptance(client.slug, d.slug))),
+    // What Stripe has already collected for each live invoice, looked up once and
+    // shared by the attention list and the billing card, so both agree with it.
+    Promise.all(docs.map((d) => (d.payload.type === "invoice" ? stripePaidAmount(client, d.payload) : 0))),
+  ]);
+
   // What the client has already marked done is hidden everywhere it would show.
-  const done = await listCompletions(client.slug);
   const data = result.ok
     ? {
         ...result.data,
@@ -60,29 +71,13 @@ export default async function DashboardPage({
         questions: (result.data.questions ?? []).filter((q) => !done.has(questionItemId(q))),
       }
     : null;
-  const signedDocs = new Set<string>();
-  for (const d of client.docs) {
-    if (d.payload.type === "agreement" && (d.status ?? "live") === "live" && (await getAgreementAcceptance(client.slug, d.slug))) {
-      signedDocs.add(d.slug);
-    }
-  }
-  // What Stripe has already collected for each live invoice, looked up once and
-  // shared by the attention list and the billing card, so both agree with it.
-  const paidOnline = new Map<string, number>();
-  await Promise.all(
-    client.docs.map(async (d) => {
-      if (d.payload.type === "invoice" && (d.status ?? "live") === "live") {
-        paidOnline.set(d.slug, await stripePaidAmount(client, d.payload));
-      }
-    })
-  );
-  const settledInvoices = new Set<string>();
-  for (const d of client.docs) {
-    if (d.payload.type === "invoice" && isSettled(d.payload, paidOnline.get(d.slug) ?? 0)) settledInvoices.add(d.slug);
-  }
+  const signedDocs = new Set(docs.filter((_, i) => signed[i]).map((d) => d.slug));
+  const invoices = docs.flatMap((d, i) => (d.payload.type === "invoice" ? [{ slug: d.slug, inv: d.payload, paidOnline: paid[i] }] : []));
+  const settledInvoices = new Set(invoices.filter((i) => isSettled(i.inv, i.paidOnline)).map((i) => i.slug));
+
   const items = [
     // Our replies first: the client asked something and is waiting to hear.
-    ...freshReplies(threadsByTopic(await getMessages(client.slug)), now).map(
+    ...freshReplies(threadsByTopic(messages), now).map(
       (t): ActionItem => ({
         id: `reply:${t.topic}`,
         kind: "reply",
@@ -94,10 +89,9 @@ export default async function DashboardPage({
         completable: false,
       })
     ),
-    ...deriveActionItems(client, data, now, signedDocs, settledInvoices, (await listUploads(client.slug)).length),
+    ...deriveActionItems(client, data, now, signedDocs, settledInvoices, uploads.length),
   ];
-  const invoice = billingSummary(client, paidOnline);
-  const plan = await planBilling(client, now);
+  const plan = planBilling(client, billing, now);
 
   // The soonest open reporting deadline gets the clock; everything else that
   // needs the client is listed beside it.
@@ -143,7 +137,7 @@ export default async function DashboardPage({
             )}
             {/* One billing card: a client on a plan sees the plan; anyone else sees their latest invoice.
                 A one-off invoice still shows in Needs you and Documents. */}
-            {plan ? <PlanCard plan={plan} /> : <BillingCard invoice={invoice} documentsHref={`/portal/${client.slug}/documents`} />}
+            {plan ? <PlanCard plan={plan} /> : <BillingCard invoice={billingSummary(client, invoices)} documentsHref={`/portal/${client.slug}/documents`} />}
             <SupportCard slug={client.slug} />
           </div>
         </div>
@@ -175,17 +169,15 @@ function nextDeadline(data: DashboardData, items: ActionItem[], now: Date, slug:
   return null;
 }
 
-/** The invoice that matters now: the earliest unpaid one, else the latest. */
-function billingSummary(client: Client, paidOnline: ReadonlyMap<string, number>): BillingSummary {
-  const invoices = client.docs
-    .filter((d) => (d.status ?? "live") === "live" && d.payload.type === "invoice")
-    .map((d) => ({ slug: d.slug, inv: d.payload as InvoiceDoc }));
-  if (invoices.length === 0) return null;
+type LiveInvoice = { slug: string; inv: InvoiceDoc; paidOnline: number };
 
-  const unpaid = invoices.filter((i) => !isSettled(i.inv, paidOnline.get(i.slug) ?? 0)).sort((a, b) => a.inv.due.localeCompare(b.inv.due));
+/** The invoice that matters now: the earliest unpaid one, else the latest. */
+function billingSummary(client: Client, invoices: LiveInvoice[]): BillingSummary {
+  if (invoices.length === 0) return null;
+  const unpaid = invoices.filter((i) => !isSettled(i.inv, i.paidOnline)).sort((a, b) => a.inv.due.localeCompare(b.inv.due));
   const pick = unpaid[0] ?? [...invoices].sort((a, b) => b.inv.issued.localeCompare(a.inv.issued))[0];
-  const totals = invoiceBalance(pick.inv, paidOnline.get(pick.slug) ?? 0);
-  const paid = isSettled(pick.inv, paidOnline.get(pick.slug) ?? 0);
+  const totals = invoiceBalance(pick.inv, pick.paidOnline);
+  const paid = unpaid.length === 0;
 
   return {
     number: pick.inv.number,
@@ -201,7 +193,7 @@ function billingSummary(client: Client, paidOnline: ReadonlyMap<string, number>)
 }
 
 /** The plan card's data, when this client is on a plan (config/plans.ts). */
-async function planBilling(client: Client, now: Date): Promise<PlanBilling | null> {
+function planBilling(client: Client, billing: Billing, now: Date): PlanBilling | null {
   const sub = client.subscription;
   if (!sub) return null;
   const money = (minor: number) => formatMoney(minor, client.currency);
@@ -210,7 +202,7 @@ async function planBilling(client: Client, now: Date): Promise<PlanBilling | nul
     slug: client.slug,
     planName: PLANS[sub.plan].name,
     startsOn: sub.startsOn,
-    billing: await getBilling(client, now),
+    billing,
     options: intervals.map((k) => ({
       value: k,
       label: BILLING_INTERVALS[k].label,

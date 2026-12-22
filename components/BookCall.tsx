@@ -31,7 +31,7 @@ export function BookCall({ headline, subhead }: { headline?: string; subhead?: s
   }, [embedJsUrl]);
 
   return (
-    <section id="book" className="section bg-paper-alt pb-24 sm:pb-36">
+    <section id="book" className="bg-paper-alt pb-24 sm:pb-36">
       {/* The headline sits on the picture; the calendar overlaps its lower edge. */}
       <div className="relative isolate overflow-hidden bg-ink pb-56 pt-24 text-white sm:pb-64 sm:pt-36">
         <Backdrop slot={media.closing} wash="heavy" fade={false} />

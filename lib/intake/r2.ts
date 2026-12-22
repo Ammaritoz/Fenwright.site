@@ -34,12 +34,12 @@ function client(): AwsClient {
 }
 
 /** EU-jurisdiction buckets (data kept in the EU) use their own endpoint: set R2_JURISDICTION=eu. */
-export function r2Host(): string {
+function r2Host(): string {
   const j = process.env.R2_JURISDICTION?.trim().toLowerCase();
   return `${process.env.R2_ACCOUNT_ID}.${j ? `${j}.` : ""}r2.cloudflarestorage.com`;
 }
 
-export function objectUrl(key: string): string {
+function objectUrl(key: string): string {
   const path = key.split("/").map(encodeURIComponent).join("/");
   return `https://${r2Host()}/${process.env.R2_BUCKET}/${path}`;
 }

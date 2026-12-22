@@ -62,9 +62,9 @@ export const templateClient: Client = {
       blurb: "What we are building, what it costs, and how we each end it.",
       payload: {
         type: "agreement",
-        // Leave false until a solicitor has read it. While false, the document
+        // Leave false until both founders have approved this version. While false, the document
         // shows an internal-only draft band warning you not to send the link.
-        solicitorReviewed: false,
+        approvedToSend: false,
         scope: ["[What we are delivering, one bullet each]"],
         exclusions: ["[What is explicitly not included]"],
         totalFee: 0,

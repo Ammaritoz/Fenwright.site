@@ -189,7 +189,7 @@ export default function PrivacyPage() {
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Airtable</td>
-                      <td className="py-3 pr-4">Stores business contacts and call notes</td>
+                      <td className="py-3 pr-4">Stores business contacts, call notes, client portal messages and signatures, and our decision log</td>
                       <td className="py-3">United States by default. Data Processing Agreement with Standard Contractual Clauses.</td>
                     </tr>
                     <tr>
@@ -211,6 +211,11 @@ export default function PrivacyPage() {
                       <td className="py-3 pr-4 font-medium text-ink">Upstash</td>
                       <td className="py-3 pr-4">Keeps our unsubscribe list, and uses IP addresses to limit repeated requests to this website</td>
                       <td className="py-3">European Union (Ireland).</td>
+                    </tr>
+                    <tr>
+                      <td className="py-3 pr-4 font-medium text-ink">Telnyx</td>
+                      <td className="py-3 pr-4">Sends text alerts to our own staff, for example when files arrive. A text can name your company, a product and a vulnerability</td>
+                      <td className="py-3">United States.</td>
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Google Analytics</td>

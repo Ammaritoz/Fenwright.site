@@ -130,7 +130,7 @@ const agreementDoc = (acceptedOn?: string) => ({
   blurb: "",
   payload: {
     type: "agreement" as const,
-    solicitorReviewed: false,
+    approvedToSend: false,
     scope: [],
     exclusions: [],
     totalFee: 0,

@@ -13,11 +13,9 @@ import { site } from "@/config/site";
  *
  * Two things here are load-bearing rather than decorative:
  *
- * 1. The amber draft band, shown while payload.solicitorReviewed is false. This
- *    document was drafted to be readable and to cover the right ground, but it
- *    has not been reviewed by a lawyer. The band makes it structurally awkward
- *    to send an unreviewed contract to a paying client, which is the failure
- *    this design is guarding against.
+ * 1. The amber draft band, shown while payload.approvedToSend is false. It
+ *    makes it awkward to send a contract that both founders have not approved.
+ *    No lawyer has reviewed this document, so never tell a client one has.
  *
  * 2. The data protection section. Firmware, build files and the client's
  *    reporting contacts can contain personal data (staff names and emails),
@@ -55,18 +53,18 @@ export function Agreement({
       subtitle="Service agreement"
       clientName={client.business.name}
     >
-      {!payload.solicitorReviewed && (
+      {!payload.approvedToSend && (
         <div className="mb-8 break-inside-avoid rounded-xl border-2 border-amber-500/60 bg-amber-50 px-5 py-4">
           <p className="text-xs font-semibold text-amber-700">
             Internal notice, not for the client
           </p>
           <p className="mt-1.5 text-sm font-semibold text-amber-900">
-            Draft: this agreement has not been reviewed by a solicitor.
+            Draft: both founders have not approved this version yet.
           </p>
           <p className="mt-1 text-sm leading-relaxed text-amber-800">
-            Do not send this link to a client while this band is showing. Have a solicitor
-            read the agreement, then set{" "}
-            <code className="font-mono text-[0.85em]">solicitorReviewed: true</code> in{" "}
+            Do not send this link to a client while this band is showing. When both founders
+            have read and approved the agreement, set{" "}
+            <code className="font-mono text-[0.85em]">approvedToSend: true</code> in{" "}
             <code className="font-mono text-[0.85em]">content/clients/{client.slug}.ts</code>{" "}
             to clear it.
           </p>

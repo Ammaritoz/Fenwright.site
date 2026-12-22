@@ -56,8 +56,9 @@ truncated `2026-08` throws rather than silently rendering 1 August.
 VAT line and carry a note saying why. Set that field once registered and the row
 appears on its own. `VAT_RATE` in `Invoice.tsx` is the Irish standard 23%.
 
-**The agreement ships as a draft.** While `solicitorReviewed: false` it shows an
-internal-only amber band. Get it reviewed, then flip the flag per client.
+**The agreement ships as a draft.** While `approvedToSend: false` it shows an
+internal-only amber band. Flip the flag per client once both founders have
+approved the version. No lawyer has reviewed it, so never say one has.
 
 **Fill in `documents.paymentDetails`** in `config/documents.ts` before sending a
 Payment Details doc. While the bank fields are blank the page shows a warning

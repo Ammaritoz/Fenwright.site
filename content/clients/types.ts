@@ -65,10 +65,10 @@ type PaymentMilestone = {
 export type AgreementDoc = {
   type: "agreement";
   /**
-   * Gates the amber draft band. Leave false until a solicitor has actually
-   * read this. See components/portal/docs/Agreement.tsx.
+   * Gates the amber draft band. Leave false until both founders have
+   * approved this version. It does not mean a lawyer has read it. See components/portal/docs/Agreement.tsx.
    */
-  solicitorReviewed: boolean;
+  approvedToSend: boolean;
   /** What Fenwright is engaged to do. One bullet per line. */
   scope: string[];
   /** Explicitly outside the engagement. Prevents the most common scope fight. */

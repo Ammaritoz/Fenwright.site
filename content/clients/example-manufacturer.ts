@@ -53,7 +53,7 @@ export const exampleManufacturer: Client = {
       blurb: "What we do, what it costs, who is responsible for what, and how we each end it.",
       payload: {
         type: "agreement",
-        solicitorReviewed: false,
+        approvedToSend: false,
         scope: [
           "A software bill of materials (SBOM) for each product and firmware version listed in the service brief, in CycloneDX format.",
           "A first pass: every known vulnerability in those components checked against your shipped configuration, with a written reason for each decision.",

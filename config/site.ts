@@ -28,8 +28,8 @@ export const site = {
 
   hero: {
     // The headline renders `headline` then `headlineEmphasis` on a second line.
-    headline: "Never miss",
-    headlineEmphasis: "a CRA report.",
+    headline: "Be ready for",
+    headlineEmphasis: "every CRA report.",
     // Short line under the hero headline.
     lede: "We watch, check and draft every Cyber Resilience Act vulnerability report for makers of connected products. Nothing is submitted without your approval.",
     // Longer statement: the page's opening paragraph and the meta description.

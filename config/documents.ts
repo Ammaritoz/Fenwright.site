@@ -30,14 +30,15 @@ export const documents = {
    */
   subProcessors: [
     { name: "Anthropic", purpose: "Helping analyse advisories against component lists, and drafting reports", location: "United States" },
-    { name: "Vercel", purpose: "Hosting this portal and our reporting tools", location: "European Union" },
+    { name: "Vercel", purpose: "Hosting this portal and our reporting tools", location: "United States, with EU regions" },
     { name: "Cloudflare", purpose: "Storing firmware uploads and database backups, which are encrypted before they reach it", location: "European Union" },
     { name: "Neon", purpose: "Storing the findings, report drafts and activity shown in this portal", location: "European Union" },
-    { name: "Airtable", purpose: "Storing client contacts and the decision log", location: "United States" },
+    { name: "Airtable", purpose: "Storing client contacts, call notes, portal messages, signatures and the decision log", location: "United States" },
     { name: "Zoho Mail", purpose: "Email", location: "European Union" },
     { name: "Cal.com", purpose: "Booking and calendar scheduling", location: "United States" },
     { name: "Stripe", purpose: "Taking online payments and issuing invoices", location: "European Union and United States" },
     { name: "Upstash", purpose: "Limiting repeated sign-in attempts, using your IP address", location: "European Union" },
+    { name: "Telnyx", purpose: "Text alerts to our own on-call staff, which can name your company, a product and a vulnerability", location: "United States" },
   ],
 
   agreement: {
@@ -46,7 +47,7 @@ export const documents = {
      * that Agreement.tsx substitutes from the client's data, listed per clause.
      */
     intro:
-      "This agreement sets out what we will do for you, what it costs, who is responsible for what under the Cyber Resilience Act, and how we each end the arrangement if it stops working. It is written to be read, not to be survived. If any part of it is unclear, ask us before you sign.",
+      "This agreement sets out what we will do for you, what it costs, who is responsible for what under the Cyber Resilience Act, and how we each end the arrangement if it stops working. It is written to be read, not to be survived. If any part of it is unclear, ask us before you sign. If your company has signed our separate Services Agreement, that document applies instead of this one, and you do not need to sign here.",
 
     clauses: [
       {
@@ -59,7 +60,7 @@ export const documents = {
       },
       {
         title: "Response times",
-        body: "On Core, we check new matches against your products on working days (Monday to Friday, 09:00 to 18:00 Irish time, excluding Irish public holidays), and signals that arrive outside those hours are picked up at the start of the next working period. On Assured, we check every day of the year, including evenings, weekends and Irish public holidays. Where a match is likely to be reportable, we aim to put a reviewed assessment and, if needed, a draft early warning in your hands within the response time stated in your service brief. This is a target, not a guarantee. Tell us about anything you hear of directly, at any hour, so the clock starts with us as early as possible.",
+        body: "On Core, we check new matches against your products on working days (Monday to Friday, 09:00 to 18:00 Irish time, excluding Irish public holidays), and signals that arrive outside those hours are picked up at the start of the next working period. On Core only working hours count towards our target, so a draft can reach you after your 24-hour legal deadline. If you need evening, weekend or public holiday cover, choose Assured or make your own arrangements. On Assured, we check every day of the year, including evenings, weekends and Irish public holidays. Where a match is likely to be reportable, we aim to put a reviewed assessment and, if needed, a draft early warning in your hands within the response time stated in your service brief. This is a target, not a guarantee. Tell us about anything you hear of directly, at any hour, so the clock starts with us as early as possible.",
       },
       {
         title: "What we rely on from you",
@@ -87,11 +88,11 @@ export const documents = {
       },
       {
         title: "Ending the agreement",
-        body: "Either of us may end the agreement by giving {noticeDays} days written notice. If either of us commits a material breach and does not fix it within 14 days of being told, the other may end this agreement immediately. On termination you pay for work done up to that date. We then hand over your component lists and decision log in full, and return or delete your files as you choose, within 30 days.",
+        body: "The monthly service (Founding Core or Founding Assured) runs for 12 months from the date we confirm that monitoring has started. You can leave for any reason by telling us in writing within the first 90 days of monitoring. The service then ends when the month or quarter you have paid for ends, or on day 90 if that is sooner, and we refund anything you paid for time after that. After the 12 months it continues until either of us gives {noticeDays} days written notice, and it ends when the month or quarter in which that notice runs out ends. We remind you in writing at least 30 days before the 12 months are up. A Readiness Sprint ends when the work is finished. If either of us commits a material breach and does not fix it within 14 days of being told, the other may end this agreement immediately. When the agreement ends, you pay the fees due up to that date. We then hand over your component lists and decision log in full, and return or delete your files as you choose, within 30 days.",
       },
       {
         title: "Warranty and limits",
-        body: "We will carry out the work with reasonable skill and care. No vulnerability service can find every vulnerability, and we do not warrant that our monitoring is complete, that it will be uninterrupted, or that following our assessments makes your products compliant. We are not responsible for failures of third party data sources such as public vulnerability databases. We are not liable for fines or penalties imposed on you, for loss of profit, or for indirect loss. Our total liability is limited to the fees you paid us in the twelve months before the claim. Nothing here limits liability for death or personal injury caused by negligence, for fraud, or for anything else that cannot lawfully be limited.",
+        body: "We will carry out the work with reasonable skill and care. No vulnerability service can find every vulnerability, and we do not warrant that our monitoring is complete, that it will be uninterrupted, or that following our assessments makes your products compliant. We are not responsible for failures of third party data sources such as public vulnerability databases. We are not liable for fines or penalties imposed on you, for loss of profit, or for indirect loss. Our total liability is limited to the fees you paid us in the twelve months before the event that led to the claim. Nothing here limits liability for death or personal injury caused by negligence, for fraud, or for anything else that cannot lawfully be limited.",
       },
       {
         title: "Governing law",
@@ -106,11 +107,11 @@ export const documents = {
     dataProtection: {
       title: "Data protection",
       intro:
-        "What you send us is mainly technical, but it can contain personal data, such as the names and email addresses of your staff in firmware, build files or reporting contacts. For that data, you are the data controller and we are your data processor. These terms are required by Article 28 of the GDPR and apply for as long as we process it.",
+        "What you send us is mainly technical, but it can contain personal data, such as the names and email addresses of your staff in firmware, build files or reporting contacts. For that data, you are the data controller and we are your data processor. These terms are required by Article 28 of the GDPR and apply for as long as we process it. For the business contact details we use to run our relationship with you, such as for invoices, calls and sign-in security, we are a separate data controller, and our privacy policy explains how we use them.",
       clauses: [
         {
           title: "What we process, and why",
-          body: "Subject matter and purpose: providing the vulnerability monitoring, assessment and report drafting described in this agreement. Nature: storing and analysing files and records you send us. Duration: for the length of this engagement. Categories of data: names, work email addresses and phone numbers of your staff and contacts, and any personal data incidentally present in firmware or build files. Categories of data subject: your staff and contacts. We do not seek special category data.",
+          body: "Subject matter and purpose: providing the vulnerability monitoring, assessment and report drafting described in this agreement. Nature: storing and analysing files and records you send us. Duration: for the length of this engagement. Categories of data: names and work contact details of your staff and contacts that appear in what you send us, records of who approved a report, and any personal data incidentally present in firmware or build files. Categories of data subject: your staff and contacts. We do not seek special category data.",
         },
         {
           title: "Acting on your instructions",
@@ -122,7 +123,7 @@ export const documents = {
         },
         {
           title: "Sub-processors",
-          body: "You give general authorisation for the sub-processors listed below. We will give you reasonable notice before adding or replacing one, and you may object on reasonable data protection grounds. Where a sub-processor is outside the EEA, transfers are made under the European Commission's Standard Contractual Clauses or another lawful transfer mechanism.",
+          body: "You give general authorisation for the sub-processors listed below. We will give you at least 30 days written notice before adding or replacing one, and you may object on reasonable data protection grounds. Where a sub-processor is outside the EEA, transfers are made under the European Commission's Standard Contractual Clauses or another lawful transfer mechanism.",
         },
         {
           title: "Helping you meet your obligations",
@@ -190,7 +191,7 @@ export const documents = {
       per: "one-off",
       suitedTo: "A fixed-price project of about 2 to 3 days that gets you ready to report. No ongoing commitment, and the fee is credited against Core if you continue.",
       includes: [
-        "Ingredients list (SBOM) for every firmware version in scope",
+        "Ingredients list (SBOM) for up to 10 firmware images",
         "Every known vulnerability checked, with a written reason",
         "Your Article 14 playbook: who is alerted, who approves, who submits",
         "Help setting up your ENISA reporting account",
@@ -205,6 +206,7 @@ export const documents = {
       badge: "Founding price",
       suitedTo: "The full monthly service at a launch price for our first three clients. 12 months, billed monthly or quarterly, with a 90-day exit.",
       includes: [
+        "One product family, up to 10 firmware versions in use",
         "Ingredients lists kept up to date for each release",
         "Exploited-vulnerability lists checked every hour",
         "Every match checked on working days, with a written reason",
@@ -225,14 +227,14 @@ export const documents = {
         "Everything in Core",
         "Evenings, weekends and public holidays covered, with a 12-hour draft target",
         "If you report through Ireland, we submit each report once you approve it",
-        "Chasing your suppliers for their component lists",
-        "Answering your customers' CRA questionnaires",
+        "Chasing your suppliers for their component lists, up to 20 requests a month",
+        "Drafting answers to your customers' CRA questionnaires, up to 2 a month",
       ],
     },
   ] as PackageTier[],
 
   packagesSmallPrint:
-    "Founding Core and Founding Assured run for 12 months at the founding price, billed monthly or quarterly in advance (your choice, paid automatically by card or direct debit), and you can leave within the first 90 days of monitoring. Monitoring and its fee start only once your onboarding is finished and we confirm the start date in writing. The Sprint is a one-off fixed price, credited against Core if you continue within 90 days. Your ingredients lists and decision log are yours, in open formats, and we hand them over in full if we ever part ways. Extra product families are quoted separately, at a lower price than the first.",
+    "Founding Core and Founding Assured run for 12 months at the founding price, billed monthly or quarterly in advance (your choice, paid automatically by card or direct debit), and you can leave within the first 90 days of monitoring. Monitoring and its fee start only once your onboarding is finished and we confirm the start date in writing. The Sprint is a one-off fixed price, credited against Core if you continue within 90 days. Your ingredients lists and decision log are yours, in open formats, and we hand them over in full if we ever part ways. A product family is a set of products built from the same firmware codebase. Extra product families are quoted separately, at a lower price than the first. More firmware images or versions, supplier requests or questionnaires than your package includes are quoted separately too.",
 
   /**
    * Ready-made invoice lines for the first-client offer. Copy into a client

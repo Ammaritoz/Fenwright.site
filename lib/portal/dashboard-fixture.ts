@@ -138,7 +138,7 @@ export function dashboardFixture(now: Date = new Date()): DashboardData {
             label: "Summary",
             requirement: "required",
             value:
-              "CVE-2026-31337 in busybox 1.31.1, a third-party component in the firmware of LC-GW building gateway 1.9, is actively exploited: listed in CISA's Known Exploited Vulnerabilities catalogue. Severity: CVSS 8.8 (high). The manufacturer has confirmed the product is affected. A command injection in the busybox httpd applet lets an attacker on the local network run commands on the device.",
+              "CVE-2026-31337 in busybox 1.31.1, a third-party component in the firmware of LC-GW building gateway 1.9, is actively exploited: listed in the CISA Known Exploited Vulnerabilities catalogue. In this product: [CLIENT TO CONFIRM: reliable evidence that it has been exploited in this product; an exploited list alone does not show that]. Severity: CVSS 8.8 (high). A command injection in the busybox httpd applet lets an attacker on the local network run commands on the device.",
           },
           { label: "Product name", requirement: "required", value: "LC-GW building gateway" },
           { label: "Product version", requirement: "required", value: "1.9" },
@@ -165,7 +165,7 @@ export function dashboardFixture(now: Date = new Date()): DashboardData {
       { at: at(4), event: "report_drafted", by: "fenwright", detail: "Early warning draft sent for approval", product: "LC-GW building gateway 1.9", cve: "CVE-2026-31337" },
       { at: at(5), event: "approved", by: "ammar", detail: "Affected: httpd applet reachable on the local interface", product: "LC-GW building gateway 1.9", cve: "CVE-2026-31337" },
       { at: at(5.5), event: "possible_reportable", by: "fenwright-watch", detail: "Listed on CISA KEV", product: "LC-GW building gateway 1.9", cve: "CVE-2026-31337" },
-      { at: at(9), event: "drafted", by: "fenwright-watch", detail: "Question sent about the kernel build", product: "LC-40 room controller 2.5", cve: "CVE-2026-18810" },
+      { at: at(9), event: "drafted", by: "fenwright-watch", detail: "", product: "LC-40 room controller 2.5", cve: "CVE-2026-18810" },
       { at: at(30), event: "approved", by: "billal", detail: "Not affected: CMS decoder not used", product: "LC-40 room controller 2.6", cve: "CVE-2026-20871" },
       { at: at(50), event: "dry_run", by: "fenwright", detail: "Practice run: draft early warning in 3 hr 40 min", product: "LC-40 room controller 2.6" },
     ],

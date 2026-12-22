@@ -3,9 +3,11 @@ import type { ReactNode } from "react";
 import { PayNowForm } from "@/components/portal/PayNowForm";
 import { ManageBillingForm, SubscribeForm, type IntervalOption } from "@/components/portal/SubscribeForm";
 import type { Billing } from "@/lib/portal/subscription";
+import { AnswerForm } from "@/components/portal/AnswerForm";
 import { MarkDoneForm } from "@/components/portal/MarkDoneForm";
 import { night } from "@/components/portal/night";
 import type { ActionItem } from "@/lib/portal/action-items";
+import { MAX_MESSAGE } from "@/lib/portal/messages";
 import type { DashboardData } from "@/content/clients/types";
 import { OpenChart } from "@/components/portal/dashboard/OpenChart";
 import { monthLabel, type MonthView } from "@/lib/portal/periods";
@@ -72,6 +74,27 @@ const STAGE_HEADLINE: Record<string, string> = {
   advisory: "Customer advisory due",
 };
 
+/** Until someone knows whether this product was exploited, a report may not be needed at all. */
+const STAGE_HEADLINE_UNSURE: Record<string, string> = {
+  early_warning: "Early warning, if you need to report",
+  notification: "Notification, if you need to report",
+  final: "Final report, if you need to report",
+};
+
+function deadlineText(d: Deadline): string {
+  if (d.needsEvidence) {
+    return "This is on an exploited list, which alone does not make a report mandatory. Tell us if it has been exploited in your product. We have a draft prepared in case.";
+  }
+  const listed = d.exploited ? "On an exploited list. " : "";
+  if (!d.draftHref) {
+    return `${listed}The draft is with you. Approve it, then submit it on ENISA's Single Reporting Platform, or tell us to if we submit for you.`;
+  }
+  if (d.gaps > 0) {
+    return `${listed}The draft needs ${d.gaps === 1 ? "one fact" : `${d.gaps} facts`} only you have, marked on its page. Nothing is submitted without your approval.`;
+  }
+  return `${listed}The draft is ready to copy into ENISA's Single Reporting Platform. Nothing is submitted without your approval.`;
+}
+
 export type Deadline = {
   cve: string;
   stage: string;
@@ -80,6 +103,10 @@ export type Deadline = {
   component?: string;
   product?: string;
   exploited: boolean;
+  /** Nobody has said yet whether this product itself was exploited. */
+  needsEvidence: boolean;
+  /** Required fields only the client can fill. */
+  gaps: number;
   /** The draft's own page when the pipeline sent its fields; otherwise null. */
   draftHref: string | null;
 };
@@ -98,7 +125,7 @@ export function DeadlinePanel({ deadline, now, slug }: { deadline: Deadline; now
             <circle cx="12" cy="13" r="7.5" stroke="currentColor" strokeWidth="1.8" />
             <path d="M12 9.5V13l2.5 1.5M9.5 3h5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
           </svg>
-          {STAGE_HEADLINE[deadline.stage] ?? "Report due"}
+          {(deadline.needsEvidence && STAGE_HEADLINE_UNSURE[deadline.stage]) || (STAGE_HEADLINE[deadline.stage] ?? "Report due")}
         </h2>
         <span className="font-mono text-[0.75rem] text-night-mute">{meta}</span>
       </div>
@@ -110,10 +137,7 @@ export function DeadlinePanel({ deadline, now, slug }: { deadline: Deadline; now
             {left && <span className="ml-2 font-ui text-[1.3rem] tracking-normal text-night-mute">left</span>}
           </p>
           <p className="mt-2.5 max-w-md text-[0.86rem] leading-relaxed text-night-dim">
-            {deadline.exploited ? "On an exploited list. " : ""}
-            {deadline.draftHref
-              ? "The draft is ready to copy into ENISA's Single Reporting Platform. Nothing is submitted without your approval."
-              : "The draft is with you. Approve it, then submit it on ENISA's Single Reporting Platform, or tell us to if we submit for you."}
+            {deadlineText(deadline)}
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
@@ -235,6 +259,11 @@ export function NeedsYou({ items, now, slug, wide }: { items: ActionItem[]; now:
                 <Link href={item.href} className={linkCls}>
                   {body}
                 </Link>
+              )}
+              {item.kind === "question" && (
+                <div className="pl-[2.875rem]">
+                  <AnswerForm slug={slug} itemId={item.id} question={item.question ?? item.detail} max={MAX_MESSAGE} />
+                </div>
               )}
               {item.completable && (
                 <div className="pl-[2.875rem]">
@@ -465,7 +494,7 @@ export function ActivityFeed({ data, now, limit = 7 }: { data: DashboardData; no
               </time>
               <div className="min-w-0">
                 <p className="text-[0.86rem] text-night-text">
-                  {EVENT_LABELS[e.event] ?? e.event.replace(/_/g, " ")}
+                  {e.event === "approved" && !e.cve ? "Decisions reviewed and confirmed" : EVENT_LABELS[e.event] ?? e.event.replace(/_/g, " ")}
                   {e.cve && <span className="ml-2 font-mono text-[0.75rem] text-night-mute">{e.cve}</span>}
                 </p>
                 {e.detail && <p className="mt-0.5 line-clamp-1 text-[0.78rem] text-night-mute">{e.detail}</p>}

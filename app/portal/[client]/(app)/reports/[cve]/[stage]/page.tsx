@@ -5,7 +5,8 @@ import type { ReportField } from "@/content/clients/types";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { getCompletion, listReportApprovals } from "@/lib/airtable";
 import { REPORT_STAGES, REPORT_STAGE_TITLES, productKey, reportHref, reportItemId } from "@/lib/portal/action-items";
-import { GAP, approvalState, canApprove, draftHash, requiredGaps as countRequiredGaps } from "@/lib/portal/approval";
+import { approvalState, canApprove, draftHash } from "@/lib/portal/approval";
+import { GAP, needsExploitEvidence, requiredGaps as countRequiredGaps } from "@/lib/portal/draft-gaps";
 import { formatCountdown, formatDateTime } from "@/lib/portal/format";
 import { ApproveReportForm } from "@/components/portal/ApproveReportForm";
 import { CopyButton } from "@/components/portal/CopyButton";
@@ -129,6 +130,27 @@ export default async function ReportPage({
         })}
       </nav>
 
+      {!submittedAt && needsExploitEvidence(report.fields) && (
+        <section className="mb-4 rounded-xl border border-signal-amber/40 bg-signal-amber/[0.07] px-5 py-5 sm:px-6" aria-labelledby="need-title">
+          <h2 id="need-title" className="font-ui text-[0.9rem] font-medium text-signal-amber">
+            Check first: do you need to send this?
+          </h2>
+          <p className="mt-2 text-[0.86rem] leading-relaxed text-night-text">
+            This vulnerability is on an exploited list. That alone does not make a report mandatory. What matters is
+            whether there is reliable evidence that it has been exploited in your product. If you have seen anything, or
+            are not sure,{" "}
+            <a href="#thread" className="underline underline-offset-4">
+              tell us below
+            </a>{" "}
+            or{" "}
+            <Link href={`/portal/${client.slug}/call`} className="underline underline-offset-4">
+              book a call
+            </Link>
+            .
+          </p>
+        </section>
+      )}
+
       <section className={`${night.panel} px-5 py-5 sm:px-6`} aria-labelledby="how-title">
         <h2 id="how-title" className={night.h2}>
           How to submit
@@ -197,7 +219,7 @@ export default async function ReportPage({
                 </div>
                 {gap ? (
                   <div className="mt-2.5 rounded-lg border border-signal-amber/40 bg-signal-amber/[0.07] px-3.5 py-3">
-                    <p className="text-[0.86rem] text-night-text">{f.value.replace(GAP, "").trim() || null}</p>
+                    <p className="text-[0.86rem] text-night-text">{f.value.trim() === gap[0] ? null : f.value.replace(GAP, "[to fill in]")}</p>
                     <p className="text-[0.84rem] text-signal-amber">
                       <span className="font-medium">You fill this in:</span> {gap[1]}
                     </p>

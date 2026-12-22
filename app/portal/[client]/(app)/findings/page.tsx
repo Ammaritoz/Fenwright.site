@@ -30,7 +30,8 @@ const STATUS: Record<FindingStatus, { label: string; dot: string; text: string }
   not_affected: { label: "Not affected", dot: "bg-signal-clear", text: "text-night-dim" },
 };
 
-const COLS = "grid grid-cols-[10.5rem_minmax(12rem,1.6fr)_7rem_6rem_9rem_3.5rem_1rem] items-center gap-4";
+// A table only where all of it fits beside the sidebar. Narrower screens get a stacked row, never sideways scrolling.
+const COLS = "xl:grid-cols-[10.5rem_minmax(12rem,1.6fr)_7rem_6rem_9rem_3.5rem_1rem] xl:gap-4";
 
 function Products({ data }: { data: DashboardData }) {
   return (
@@ -170,11 +171,11 @@ export default async function FindingsPage({
             {result.data.findings.length === 0 ? (
               <p className="border-t border-night-rule px-5 py-5 text-[0.84rem] text-night-mute sm:px-6">No open findings.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <div className="min-w-[56rem]">
+              <div>
+                <div>
                   <div
                     aria-hidden="true"
-                    className={`${COLS} border-t border-night-rule px-5 py-2.5 text-[0.75rem] text-night-mute sm:px-6`}
+                    className={`hidden items-center xl:grid ${COLS} border-t border-night-rule px-5 py-2.5 text-[0.75rem] text-night-mute sm:px-6`}
                   >
                     <span>CVE</span>
                     <span>Component</span>
@@ -201,17 +202,22 @@ export default async function FindingsPage({
                         <li key={`${f.cve}-${f.component}-${f.product}`} id={first ? f.cve : undefined} className="scroll-mt-24 border-t border-night-rule">
                           <details className="group open:bg-night-raised/50" open={searchParams?.open === f.cve || undefined}>
                             <summary
-                              className={`${COLS} cursor-pointer list-none px-5 py-3.5 hover:bg-night-raised/40 sm:px-6 [&::-webkit-details-marker]:hidden`}
+                              className={`grid grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-x-3 gap-y-2 ${COLS} cursor-pointer list-none px-5 py-3.5 hover:bg-night-raised/40 sm:px-6 [&::-webkit-details-marker]:hidden`}
                             >
                               <span className="font-mono text-[0.82rem] text-night-text">{f.cve}</span>
-                              <span className="min-w-0 truncate text-[0.86rem] text-night-text">
+                              <span className="order-last col-span-3 min-w-0 text-[0.86rem] text-night-text xl:order-none xl:col-span-1 xl:truncate">
                                 {f.component}
                                 <span className="ml-2 inline-flex items-center gap-1.5 text-night-mute">
                                   {dot && <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full" style={{ background: dot }} />}
                                   {f.product}
                                 </span>
+                                <span className="mt-1 block font-mono text-[0.72rem] text-night-mute xl:hidden">
+                                  {f.cvss === null ? "No CVSS score" : `CVSS ${f.cvss.toFixed(1)}`}
+                                  {f.exploited && <span className="text-signal-amber"> · Exploited</span>}
+                                  {f.reviewed && f.decidedAt && ` · decided ${formatAgoShort(f.decidedAt, now)} ago`}
+                                </span>
                               </span>
-                              <span className="flex items-center gap-2">
+                              <span className="hidden items-center gap-2 xl:flex">
                                 <span className="font-mono text-[0.78rem] text-night-text">
                                   <span className="sr-only">CVSS </span>
                                   {f.cvss === null ? "–" : f.cvss.toFixed(1)}
@@ -222,7 +228,7 @@ export default async function FindingsPage({
                                   </span>
                                 )}
                               </span>
-                              <span className={`font-mono text-[0.72rem] ${f.exploited ? "text-signal-amber" : "text-night-faint"}`}>
+                              <span className={`hidden font-mono text-[0.72rem] xl:inline ${f.exploited ? "text-signal-amber" : "text-night-faint"}`}>
                                 {f.exploited ? "Exploited" : <span aria-label="Not on an exploited list">–</span>}
                               </span>
                               <span className={`inline-flex items-center gap-2 text-[0.82rem] ${st.text}`}>
@@ -233,8 +239,8 @@ export default async function FindingsPage({
                                   <span className="text-[0.72rem] text-signal-mint">· reply</span>
                                 )}
                               </span>
-                              <span className="text-right font-mono text-[0.72rem] text-night-mute">
-                                {f.decidedAt ? formatAgoShort(f.decidedAt, now) : "–"}
+                              <span className="hidden text-right font-mono text-[0.72rem] text-night-mute xl:inline">
+                                {f.reviewed && f.decidedAt ? formatAgoShort(f.decidedAt, now) : "–"}
                               </span>
                               <svg
                                 width="16"
@@ -247,12 +253,16 @@ export default async function FindingsPage({
                                 <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                               </svg>
                             </summary>
-                            <div className="grid gap-6 px-5 pb-5 pt-1 sm:px-6 md:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)] md:pl-[13.5rem]">
+                            <div className="grid gap-6 px-5 pb-5 pt-1 sm:px-6 md:grid-cols-[minmax(0,2fr)_minmax(14rem,1fr)] xl:pl-[13.5rem]">
                               <div>
                                 <p className={night.label}>Why</p>
                                 <p className="mt-2 text-[0.88rem] leading-relaxed text-night-text/90">
                                   {f.reasoning ??
-                                    (f.justification ? f.justification.replace(/_/g, " ") : "Not assessed yet. It is in the queue.")}
+                                    (f.justification
+                                      ? f.justification.replace(/_/g, " ")
+                                      : f.status === "unassessed"
+                                        ? "Not assessed yet. It is in the queue."
+                                        : "We are checking this one. The answer appears here once one of us has reviewed it.")}
                                 </p>
                                 {drafts.length > 0 && (
                                   <div className="mt-4 flex flex-wrap gap-2">
@@ -272,7 +282,7 @@ export default async function FindingsPage({
                                 <dd>{f.reviewed ? "Reviewed by us" : "Draft, awaiting our review"}</dd>
                                 {f.decidedAt && (
                                   <>
-                                    <dt className="text-night-mute">Decided</dt>
+                                    <dt className="text-night-mute">{f.reviewed ? "Decided" : "Updated"}</dt>
                                     <dd className="font-mono">{formatDateTime(f.decidedAt)}</dd>
                                   </>
                                 )}

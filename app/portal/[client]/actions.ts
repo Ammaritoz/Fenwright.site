@@ -29,7 +29,8 @@ import {
 import { MAX_MESSAGE, RECHECK_REASONS, topicBelongs } from "@/lib/portal/messages";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { deriveActionItems, reportItemId, stageLabel } from "@/lib/portal/action-items";
-import { approvalState, canApprove, draftHash, requiredGaps } from "@/lib/portal/approval";
+import { approvalState, canApprove, draftHash } from "@/lib/portal/approval";
+import { requiredGaps } from "@/lib/portal/draft-gaps";
 import { rateLimit } from "@/lib/ratelimit";
 import { clientIpFromHeaders } from "@/lib/request";
 import { errMeta } from "@/lib/log";
@@ -272,7 +273,7 @@ export async function openBillingPortal(_prev: ActionState, formData: FormData):
 const doneSchema = z.object({ slug: slugField, itemId: itemIdField });
 
 /**
- * "Mark as done" on a report draft or an engineer question.
+ * "Mark as done" on a report draft.
  *
  * The item id comes from the browser, so it is checked against the items that
  * are actually open for this client right now: a client cannot write a
@@ -420,6 +421,63 @@ const messageSchema = z.object({
     .min(1, "Write a message first.")
     .max(MAX_MESSAGE, `Keep it under ${MAX_MESSAGE.toLocaleString("en-IE")} characters.`),
 });
+
+const answerSchema = z.object({
+  slug: slugField,
+  itemId: itemIdField,
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write your answer first.")
+    .max(MAX_MESSAGE, `Keep it under ${MAX_MESSAGE.toLocaleString("en-IE")} characters.`),
+});
+
+/**
+ * The client answers one of our questions. The answer lands in the finding's
+ * thread with the question and every finding it settles, then the question
+ * leaves "Needs you". The question must be open in this client's own snapshot.
+ */
+export async function answerQuestion(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = answerSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const body = parsed.error.issues.find((i) => i.path[0] === "body");
+    return { error: body?.message ?? TRY_AGAIN };
+  }
+  const { slug, itemId, body } = parsed.data;
+  const auth = await signedInClient(slug);
+  if (!auth.client) return { error: auth.error };
+
+  const ip = clientIpFromHeaders(headers());
+  const limit = await rateLimit("portal-message", `${slug}:${ip}`, 20, "1 h");
+  if (!limit.success) return { error: "That is a lot of messages in a short time. Please wait a little, or book a call." };
+
+  const dashboard = await getDashboard(slug);
+  const data = dashboard.ok ? dashboard.data : null;
+  const item = deriveActionItems(auth.client, data, new Date()).find((i) => i.kind === "question" && i.id === itemId);
+  if (!data || !item?.cves) return { error: "That question is no longer open. Refresh the page." };
+
+  // Prefer a finding the client can open, so they see their answer in its thread.
+  const topic = item.cves.find((cve) => topicBelongs(data, cve)) ?? item.cves[0];
+  const sent = await save(
+    "answer save",
+    logMessage({
+      clientSlug: slug,
+      topic,
+      body: `${item.title}: ${item.question}\nFindings: ${item.cves.join(", ")}\n\nAnswer: ${body}`,
+      recheck: null,
+      ip,
+      clientEmail: auth.client.business.contact.email,
+    }),
+    "We could not send that just now. Please try again in a moment.",
+  );
+  if (!sent.ok) return sent;
+
+  return save(
+    "completion save",
+    logCompletion({ clientSlug: slug, itemId: item.id, kind: item.kind, title: item.title, ip }),
+    "We have your answer, but could not take the question off this list. There is no need to send it again.",
+  );
+}
 
 /**
  * A client message on a finding or report thread, optionally asking us to

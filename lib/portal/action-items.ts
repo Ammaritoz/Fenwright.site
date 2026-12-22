@@ -1,5 +1,6 @@
 import type { Client, DashboardData, InvoiceDoc } from "@/content/clients/types";
 import { approvesInPortal } from "@/config/plans";
+import { needsExploitEvidence, requiredGaps } from "@/lib/portal/draft-gaps";
 
 /**
  * "Needs your attention": the top of the client dashboard.
@@ -7,9 +8,9 @@ import { approvesInPortal } from "@/config/plans";
  * Pure, with `now` passed in, so the rules are testable and the server render
  * never disagrees with itself. Every item links to a flow that already exists
  * (the agreement accept form, Stripe's hosted invoice, the upload page, a
- * draft's document). Report drafts and engineer questions have no flow of their
- * own to complete, so those two kinds carry a "Mark as done" button (see
- * markItemDone in app/portal/[client]/actions.ts).
+ * draft's document). A report draft has no flow of its own to complete, so it
+ * carries a "Mark as done" button, and a question carries an answer box (see
+ * markItemDone and answerQuestion in app/portal/[client]/actions.ts).
  */
 
 export type ActionItem = {
@@ -25,6 +26,10 @@ export type ActionItem = {
   urgency: "overdue" | "soon" | "normal";
   /** The client can clear this themselves with "Mark as done". */
   completable: boolean;
+  /** For a question: every finding waiting on its answer. */
+  cves?: string[];
+  /** For a question: what we asked, word for word. */
+  question?: string;
 };
 
 /** Short stable hash, so a question keeps its id when the list around it changes. */
@@ -47,8 +52,13 @@ export function reportItemId(r: ReportRef): string {
   return `report:${r.cve}:${r.stage}${r.product ? `:${productKey(r.product)}` : ""}`;
 }
 
-export function questionItemId(q: { cve: string; product: string; question: string }): string {
-  return `question:${q.cve}:${shortHash(`${q.product} ${q.question}`)}`;
+/**
+ * One question can hold up many findings, and the client is asked it once. So
+ * the CVE is not part of the id: a finding that closes, or a new one waiting on
+ * the same answer, never brings an answered question back.
+ */
+export function questionItemId(q: { product: string; component: string; question: string }): string {
+  return `question:${shortHash(`${q.product} ${q.component} ${q.question}`)}`;
 }
 
 const STAGE_LABELS: Record<string, string> = {
@@ -178,12 +188,18 @@ export function deriveActionItems(
       // "Mark as done" would record a submission instead, so it is not offered.
       const approveThere = approvesInPortal(client) && Boolean(r.fields?.length) && REPORT_STAGES.some((s) => s === r.stage);
       const approved = approveThere && approvedReports.has(id);
+      const unsure = needsExploitEvidence(r.fields);
+      const gaps = requiredGaps(r.fields);
       items.push({
         id,
         kind: "report",
-        title: `${approved ? "You approved" : "Approve"} ${name}`,
+        title: `${approved ? "You approved" : unsure ? "Check if you need to send" : "Approve"} ${name}`,
         detail: approved
           ? "If we submit for you, there is nothing more to do. If you submit it yourself, record that on the draft's page."
+          : unsure
+            ? "It is on an exploited list, which alone does not make a report mandatory. Tell us if it has been exploited in your product."
+          : gaps > 0
+            ? `The draft needs ${gaps === 1 ? "one fact" : `${gaps} facts`} only you have. They are marked on its page.`
           : approveThere
             ? "The draft is ready. Read it and approve it on its page. If we submit for you, we submit only the version you approve."
             : r.fields && r.fields.length > 0
@@ -197,17 +213,31 @@ export function deriveActionItems(
       });
     }
 
+    const asked = new Map<string, ActionItem>();
     for (const q of dashboard.questions ?? []) {
-      items.push({
-        id: questionItemId(q),
+      const id = questionItemId(q);
+      const same = asked.get(id);
+      if (same) {
+        if (!same.cves!.includes(q.cve)) same.cves!.push(q.cve);
+        continue;
+      }
+      const item: ActionItem = {
+        id,
         kind: "question",
         title: `A question about ${q.component} in ${q.product}`,
         detail: q.question,
         href: `${base}/findings#${q.cve}`,
         external: false,
         urgency: "normal",
-        completable: true,
-      });
+        completable: false,
+        cves: [q.cve],
+        question: q.question,
+      };
+      asked.set(id, item);
+      items.push(item);
+    }
+    for (const item of asked.values()) {
+      if (item.cves!.length > 1) item.detail = `${item.question} ${item.cves!.length} findings wait on this answer.`;
     }
   }
 

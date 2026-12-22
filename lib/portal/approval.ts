@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { approvesInPortal } from "@/config/plans";
-import type { Client, DashboardData, ReportField } from "@/content/clients/types";
+import type { Client, DashboardData } from "@/content/clients/types";
 import type { ReportApproval } from "@/lib/airtable";
 import { REPORT_STAGES, reportItemId } from "@/lib/portal/action-items";
 
@@ -13,13 +13,6 @@ import { REPORT_STAGES, reportItemId } from "@/lib/portal/action-items";
  */
 
 type Draft = DashboardData["reports"][number];
-
-/** A fact only the client has. A draft missing a required one is not finished. */
-export const GAP = /\[CLIENT TO CONFIRM: ([^\]]+)\]/;
-
-export function requiredGaps(fields: readonly ReportField[] = []): number {
-  return fields.filter((f) => f.requirement === "required" && GAP.test(f.value)).length;
-}
 
 /**
  * Covers what identifies the report and every field that goes to ENISA, in

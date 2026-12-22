@@ -67,6 +67,9 @@ const STAGES = [
   { key: "final", label: "Final report", window: 14 * 24, note: "14 d after fix" },
 ] as const;
 
+/** A severe incident's last report is due a month after the notification went in, not 14 days after a fix. */
+const INCIDENT_FINAL = { key: "final", label: "Final report", window: 30 * 24, note: "1 month after" } as const;
+
 const STAGE_HEADLINE: Record<string, string> = {
   early_warning: "Early warning due",
   notification: "Notification due",
@@ -97,6 +100,10 @@ function deadlineText(d: Deadline): string {
 
 export type Deadline = {
   cve: string;
+  /** Set for a case the client told us about. */
+  kind?: "attack" | "incident";
+  title?: string;
+  hasFinding: boolean;
   stage: string;
   dueAt: string;
   itemId: string;
@@ -113,9 +120,10 @@ export type Deadline = {
 
 export function DeadlinePanel({ deadline, now, slug }: { deadline: Deadline; now: Date; slug: string }) {
   const left = formatCountdown(deadline.dueAt, now);
-  const current = STAGES.findIndex((s) => s.key === deadline.stage);
+  const stages = deadline.kind === "incident" ? [STAGES[0], STAGES[1], INCIDENT_FINAL] : STAGES;
+  const current = stages.findIndex((s) => s.key === deadline.stage);
   const msLeft = new Date(deadline.dueAt).getTime() - now.getTime();
-  const meta = [deadline.cve, deadline.component, deadline.product].filter(Boolean).join(" · ");
+  const meta = [deadline.title ?? deadline.cve, deadline.component, deadline.product].filter(Boolean).join(" · ");
 
   return (
     <section className={`${night.panel} flex min-w-0 flex-col gap-5 px-5 py-5 sm:px-6 lg:col-span-2`} aria-labelledby="deadline-title">
@@ -143,9 +151,11 @@ export function DeadlinePanel({ deadline, now, slug }: { deadline: Deadline; now
         <div className="flex flex-wrap items-start gap-2">
           {deadline.draftHref ? (
             <>
-              <Link href={`/portal/${slug}/findings#${deadline.cve}`} className={night.btn}>
-                Open finding
-              </Link>
+              {deadline.hasFinding && (
+                <Link href={`/portal/${slug}/findings#${deadline.cve}`} className={night.btn}>
+                  Open finding
+                </Link>
+              )}
               <Link href={deadline.draftHref} className={night.btnPrimary}>
                 Open draft
               </Link>
@@ -153,9 +163,11 @@ export function DeadlinePanel({ deadline, now, slug }: { deadline: Deadline; now
           ) : (
             <>
               <MarkDoneForm slug={slug} itemId={deadline.itemId} />
-              <Link href={`/portal/${slug}/findings#${deadline.cve}`} className={night.btnPrimary}>
-                Open finding
-              </Link>
+              {deadline.hasFinding && (
+                <Link href={`/portal/${slug}/findings#${deadline.cve}`} className={night.btnPrimary}>
+                  Open finding
+                </Link>
+              )}
             </>
           )}
         </div>
@@ -163,7 +175,7 @@ export function DeadlinePanel({ deadline, now, slug }: { deadline: Deadline; now
 
       {current !== -1 && (
         <ol className="grid grid-cols-3 gap-1 sm:grid-cols-[1fr_2fr_3fr]" aria-label="Reporting stages">
-          {STAGES.map((s, i) => {
+          {stages.map((s, i) => {
             const usedFraction = i === current ? Math.min(1, Math.max(0, 1 - msLeft / (s.window * 3_600_000))) : i < current ? 1 : 0;
             const usedHours = Math.round(usedFraction * s.window);
             return (
@@ -474,6 +486,21 @@ const EVENT_LABELS: Record<string, string> = {
   scanned: "Ingredients list updated",
   report_drafted: "Report draft prepared",
   dry_run: "Practice run",
+  signal: "On an exploited list and in your product",
+  alert_sent: "Our on-call person was alerted",
+  client_alerted: "Your contacts were alerted",
+  client_answered: "Your answer recorded",
+  drafted_early_warning: "Early warning drafted",
+  drafted_notification: "72-hour notification drafted",
+  drafted_final: "Final report drafted",
+  drafted_advisory: "Customer notice drafted",
+  case_opened: "Your report of an attack or incident opened",
+  case_confirmed: "Facts confirmed with you",
+  case_closed: "Case closed",
+  answers_released: "Questionnaire answers ready in Documents",
+  baseline: "Already on an exploited list when monitoring started",
+  dryrun_signal: "Practice run started",
+  dryrun_finished: "Practice run finished",
 };
 
 export function ActivityFeed({ data, now, limit = 7 }: { data: DashboardData; now: Date; limit?: number }) {
@@ -761,6 +788,12 @@ export function SupportCard({ slug }: { slug: string }) {
           <path d="M8 3.5v4M16 3.5v4M4 10h16" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
         Book a call
+      </Link>
+      <Link href={`/portal/${slug}/report-attack`} className={`${night.btn} mt-2 w-full`}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="text-signal-orange">
+          <path d="M12 4l8.5 15h-17L12 4zM12 10v4M12 16.6v.1" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Report an attack
       </Link>
     </Panel>
   );

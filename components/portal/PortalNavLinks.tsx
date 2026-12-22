@@ -14,7 +14,7 @@ import { useEffect, useRef } from "react";
  * client record crosses into the browser bundle from here.
  */
 
-type IconName = "grid" | "shield" | "file" | "upload";
+type IconName = "grid" | "shield" | "file" | "upload" | "alert";
 type Item = { href: string; label: string; icon: IconName; count?: string; countLabel?: string; dot?: string; match: (p: string) => boolean };
 
 type Counts = { openFindings?: number | null; documents?: number; replies?: number };
@@ -46,8 +46,10 @@ function items(slug: string, counts: Counts): Item[] {
         !p.startsWith(`${base}/findings`) &&
         !p.startsWith(`${base}/upload`) &&
         !p.startsWith(`${base}/reports/`) &&
+        !p.startsWith(`${base}/report-attack`) &&
         !p.startsWith(`${base}/call`),
     },
+    { href: `${base}/report-attack`, label: "Report an attack", icon: "alert", match: (p) => p.startsWith(`${base}/report-attack`) },
   ];
 }
 
@@ -67,6 +69,12 @@ function NavIcon({ name, size = 16 }: { name: IconName; size?: number }) {
     return (
       <svg {...common}>
         <path d="M12 3.5l7 2.8v5.2c0 4.1-2.9 7.6-7 8.9-4.1-1.3-7-4.8-7-8.9V6.3l7-2.8z" {...stroke} />
+      </svg>
+    );
+  if (name === "alert")
+    return (
+      <svg {...common}>
+        <path d="M12 4l8.5 15h-17L12 4zM12 10v4M12 16.6v.1" {...stroke} />
       </svg>
     );
   if (name === "upload")
@@ -134,6 +142,7 @@ export function PortalCrumb({ slug, docTitles }: { slug: string; docTitles: Reco
   else if (rest === "findings") trail = [{ label: "Overview", href: base }, { label: "Findings" }];
   else if (rest === "upload") trail = [{ label: "Overview", href: base }, { label: "Upload firmware" }];
   else if (rest === "documents") trail = [{ label: "Overview", href: base }, { label: "Documents" }];
+  else if (rest === "report-attack") trail = [{ label: "Overview", href: base }, { label: "Report an attack" }];
   else if (rest === "call") trail = [{ label: "Overview", href: base }, { label: "Book a call" }];
   else if (rest.startsWith("reports/")) {
     const [, cve, stage] = rest.split("/").map(decodeURIComponent);

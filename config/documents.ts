@@ -32,13 +32,13 @@ export const documents = {
     { name: "Anthropic", purpose: "Helping analyse advisories against component lists, and drafting reports", location: "United States" },
     { name: "Vercel", purpose: "Hosting this portal and our reporting tools", location: "United States, with EU regions" },
     { name: "Cloudflare", purpose: "Storing firmware uploads and database backups, which are encrypted before they reach it", location: "European Union" },
-    { name: "Neon", purpose: "Storing the findings, report drafts and activity shown in this portal", location: "European Union" },
+    { name: "Neon", purpose: "Storing the findings, report drafts, activity and downloads shown in this portal", location: "European Union" },
     { name: "Airtable", purpose: "Storing client contacts, call notes, portal messages, signatures and the decision log", location: "United States" },
     { name: "Zoho Mail", purpose: "Email", location: "European Union" },
     { name: "Cal.com", purpose: "Booking and calendar scheduling", location: "United States" },
     { name: "Stripe", purpose: "Taking online payments and issuing invoices", location: "European Union and United States" },
     { name: "Upstash", purpose: "Limiting repeated sign-in attempts, using your IP address", location: "European Union" },
-    { name: "Telnyx", purpose: "Text alerts to our own on-call staff, which can name your company, a product and a vulnerability", location: "United States" },
+    { name: "Telnyx", purpose: "Text alerts to our own on-call staff and to the contacts you name. They can name your company, a product and a vulnerability, and give the name and phone number to call back when you report an attack", location: "United States" },
   ],
 
   agreement: {

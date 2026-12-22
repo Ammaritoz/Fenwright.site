@@ -76,6 +76,8 @@ const dashboardSchema = z.object({
   reports: z.array(
     z.object({
       cve: z.string(),
+      kind: z.enum(["attack", "incident"]).optional(),
+      title: z.string().max(300).optional(),
       product: z.string().optional(),
       stage: z.string(),
       createdAt: isoTs.nullable(),

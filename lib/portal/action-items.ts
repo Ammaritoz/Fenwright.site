@@ -39,6 +39,17 @@ function shortHash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
+/** A stage's title on the report page. An incident's second report has its own name on ENISA's platform. */
+export function stageTitle(stage: string, kind?: string): string {
+  if (kind === "incident" && stage === "notification") return "Incident notification";
+  return REPORT_STAGE_TITLES[stage] ?? stage;
+}
+
+/** "the 24-hour early warning for CVE-2026-1 in Gateway 1.9", or the case's own name instead of a CVE. */
+export function reportName(r: ReportRef & { title?: string }): string {
+  return `the ${stageLabel(r.stage)} for ${r.title ? `“${r.title}”` : r.cve}${r.product ? ` in ${r.product}` : ""}`;
+}
+
 /** What identifies a draft. One CVE can hit several products, and each needs its own report. */
 export type ReportRef = { cve: string; stage: string; product?: string };
 
@@ -183,12 +194,12 @@ export function deriveActionItems(
       // the activity feed.
       if (!r.dueAt || dueTime(r.dueAt) < now.getTime()) continue;
       const id = reportItemId(r);
-      const name = `the ${stageLabel(r.stage)} for ${r.cve}${r.product ? ` in ${r.product}` : ""}`;
+      const name = reportName(r);
       // On Assured the approval is given, by name, on the draft's own page.
       // "Mark as done" would record a submission instead, so it is not offered.
       const approveThere = approvesInPortal(client) && Boolean(r.fields?.length) && REPORT_STAGES.some((s) => s === r.stage);
       const approved = approveThere && approvedReports.has(id);
-      const unsure = needsExploitEvidence(r.fields);
+      const unsure = needsExploitEvidence(r);
       const gaps = requiredGaps(r.fields);
       items.push({
         id,

@@ -2,8 +2,9 @@
 --
 -- Written by fenwright-watch (`fenwright-watch sync`), read by the portal
 -- (lib/portal/dashboard.ts). The payload is exactly what dashboard.py
--- gather() returns: client-safe summary data only. Raw SBOMs, firmware paths
--- and AI usage never leave the pipeline machine.
+-- gather() returns: client-safe summary data only. Firmware, firmware paths
+-- and AI usage never leave the pipeline machine. (The client's own ingredients
+-- lists do, since 003_files.sql.)
 --
 -- Run once against the Neon project (neon-sky-book, fra1) as the owner role,
 -- in the Neon SQL editor. Create the two login roles first in the Neon

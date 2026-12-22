@@ -65,14 +65,19 @@ function Metric({
 /**
  * What the firmware checks found, per product. The section may run over a page
  * when printed (several products would otherwise jump to a new page together);
- * each product's block stays whole.
+ * each product's block stays whole, and the title stays with the first one.
  */
 function LockedDown({ data }: { data: NonNullable<ReportDoc["lockedDown"]> }) {
   return (
-    <DocSection title={data.title} className="!break-inside-auto">
-      <p className="break-after-avoid text-xs leading-relaxed text-stone-500">{data.note}</p>
-      {data.products.map((p) => (
+    <section className="mt-9">
+      {data.products.map((p, i) => (
         <div key={p.product} className="mt-5 break-inside-avoid">
+          {i === 0 && (
+            <>
+              <h2 className="text-sm font-medium text-stone-600">{data.title}</h2>
+              <p className="mb-5 mt-3 text-xs leading-relaxed text-stone-500">{data.note}</p>
+            </>
+          )}
           <h3 className="font-sans text-[0.94rem] font-semibold text-ink">{p.product}</h3>
           <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
             {p.items.map((item) => (
@@ -95,7 +100,7 @@ function LockedDown({ data }: { data: NonNullable<ReportDoc["lockedDown"]> }) {
           </ul>
         </div>
       ))}
-    </DocSection>
+    </section>
   );
 }
 

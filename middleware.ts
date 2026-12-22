@@ -13,7 +13,7 @@ import { sessionCookieName, verifySession } from "@/lib/portal/cookie";
  * built-ins and of any import that reaches the client registry.
  */
 export function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
 
   const segments = pathname.split("/").filter(Boolean); // ["portal", slug, ...]
   const slug = segments[1];
@@ -30,7 +30,8 @@ export function middleware(req: NextRequest) {
     // Send them back where they were headed once they unlock, but only ever to
     // a path inside this client's own portal -- never to an attacker-supplied
     // absolute URL, which is the classic open-redirect in a login flow.
-    url.search = pathname === `/portal/${slug}` ? "" : `?next=${encodeURIComponent(pathname)}`;
+    // The query goes too: a report link names its product there.
+    url.search = pathname === `/portal/${slug}` ? "" : `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(url);
   });
 }

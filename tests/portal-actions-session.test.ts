@@ -52,6 +52,8 @@ vi.mock("@/lib/ratelimit", () => ({ rateLimit: vi.fn(async () => ({ success: tru
 import { acceptAgreement, markItemDone, markReportSubmitted, openBillingPortal, postMessage, startPayment, startSubscription, submitFeedback, unlockPortal } from "@/app/portal/[client]/actions";
 import { rateLimit } from "@/lib/ratelimit";
 import { questionItemId, reportItemId } from "@/lib/portal/action-items";
+import { NextRequest } from "next/server";
+import { middleware } from "@/middleware";
 import { redirect } from "next/navigation";
 import { sessionCookieName, signSession } from "@/lib/portal/cookie";
 
@@ -335,6 +337,21 @@ describe("unlockPortal", () => {
   it("sends the visitor back to the page they asked for, inside their own portal", async () => {
     await unlockPortal({}, unlockForm(PASSCODE, `${home}/invoice-001`));
     expect(redirect).toHaveBeenCalledWith(`${home}/invoice-001`);
+  });
+
+  it("keeps the product in a report link through sign-in", async () => {
+    const link = `${home}/reports/CVE-2026-31337/early_warning?product=lc-40-room-controller-2.6`;
+    const res = (await middleware(new NextRequest(`https://www.fenwright.ie${link}`)))!;
+    const next = new URL(res.headers.get("location")!).searchParams.get("next");
+    expect(next).toBe(link);
+    await unlockPortal({}, unlockForm(PASSCODE, next));
+    expect(redirect).toHaveBeenCalledWith(link);
+  });
+
+  it("still unlocks when the address to return to is absurdly long", async () => {
+    const r = await unlockPortal({}, unlockForm(PASSCODE, `${home}/x?${"a".repeat(2000)}`));
+    expect(r?.error).toBeUndefined();
+    expect(redirect).toHaveBeenCalledWith(home);
   });
 
   it("never redirects anywhere outside the portal", async () => {

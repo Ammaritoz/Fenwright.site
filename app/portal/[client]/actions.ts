@@ -90,7 +90,8 @@ function safeNext(slug: string, next: string | undefined): string {
 const unlockSchema = z.object({
   slug: slugField,
   passcode: z.string().min(1).max(200),
-  next: z.string().max(300).optional(),
+  // Too long to be one of our links: open the portal's home rather than refuse the passcode.
+  next: z.string().max(1000).optional().catch(undefined),
 });
 
 export async function unlockPortal(_prev: ActionState, formData: FormData): Promise<ActionState> {

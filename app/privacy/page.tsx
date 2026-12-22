@@ -215,7 +215,7 @@ export default function PrivacyPage() {
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Telnyx</td>
                       <td className="py-3 pr-4">Sends text alerts to our own staff, for example when files arrive. A text can name your company, a product and a vulnerability</td>
-                      <td className="py-3">United States.</td>
+                      <td className="py-3">United States. Data Processing Addendum with Standard Contractual Clauses.</td>
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Google Analytics</td>

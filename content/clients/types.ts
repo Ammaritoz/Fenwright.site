@@ -408,12 +408,14 @@ export type DashboardData = {
     decidedAt?: string;
   }[];
   /**
-   * Article 14 drafts, the latest per CVE and stage. `dueAt` is the reporting
+   * Article 14 drafts, the latest per product, CVE and stage: each product needs
+   * its own report. `product` is "name version", as in `findings`. `dueAt` is the reporting
    * deadline the draft serves. `fields` is the paste-ready text in ENISA's form
    * order (label as on the Single Reporting Platform); older drafts have none.
    */
   reports: {
     cve: string;
+    product?: string;
     stage: string;
     createdAt: string | null;
     dueAt?: string;

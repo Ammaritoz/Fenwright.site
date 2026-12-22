@@ -12,10 +12,10 @@ const initialState: ActionState = {};
 /**
  * "I've submitted it": the client's own record that they filed this draft on
  * ENISA's platform. A tick box first, so it is never recorded by a stray
- * click. Receives the slug, CVE and stage only; the server checks the draft
+ * click. Receives the slug and the draft's id only; the server checks the draft
  * exists for this client before recording anything.
  */
-export function ReportSubmittedForm({ slug, cve, stage }: { slug: string; cve: string; stage: string }) {
+export function ReportSubmittedForm({ slug, itemId }: { slug: string; itemId: string }) {
   const [state, formAction] = useFormState(markReportSubmitted, initialState);
   const router = useRouter();
 
@@ -26,8 +26,7 @@ export function ReportSubmittedForm({ slug, cve, stage }: { slug: string; cve: s
   return (
     <form action={formAction} className="flex flex-col gap-3 print:hidden">
       <input type="hidden" name="slug" value={slug} />
-      <input type="hidden" name="cve" value={cve} />
-      <input type="hidden" name="stage" value={stage} />
+      <input type="hidden" name="itemId" value={itemId} />
       <label className="flex items-start gap-3 text-[0.86rem] leading-relaxed text-night-dim">
         <input
           type="checkbox"

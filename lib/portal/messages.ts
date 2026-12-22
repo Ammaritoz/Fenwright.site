@@ -1,11 +1,12 @@
 import type { DashboardData } from "@/content/clients/types";
 import type { MessageRow, RecheckReason } from "@/lib/airtable";
+import { reportItemId } from "@/lib/portal/action-items";
 
 /**
  * Portal message threads, one per finding or report draft.
  *
- * A thread's topic is the finding's CVE id, or "report:<cve>:<stage>" for a
- * draft. Clients write from the portal; Fenwright replies by adding a row in
+ * A thread's topic is the finding's CVE id, or the draft's id for a draft:
+ * "report:<cve>:<stage>:<product>" (reportItemId). Clients write from the portal; Fenwright replies by adding a row in
  * the Airtable Messages table with the same topic. A recheck is a client
  * message with a reason; it is closed by a Fenwright reply that sets Outcome.
  *
@@ -22,13 +23,11 @@ export const REPLY_TIMES = { messageBusinessDays: 1, recheckBusinessDays: 2 } as
 const REPLY_FRESH_DAYS = 7;
 
 export const findingTopic = (cve: string) => cve;
-export const reportTopic = (cve: string, stage: string) => `report:${cve}:${stage}`;
 
 /** A topic is valid only if it names a finding or report this client actually has. */
 export function topicBelongs(data: DashboardData, topic: string): boolean {
   if (topic.startsWith("report:")) {
-    const [, cve, stage] = topic.split(":");
-    return data.reports.some((r) => r.cve === cve && r.stage === stage);
+    return data.reports.some((r) => reportItemId(r) === topic);
   }
   return data.findings.some((f) => f.cve === topic);
 }
@@ -80,16 +79,16 @@ export function freshReplies(threads: Map<string, Thread>, now: Date): Thread[] 
 /** Where a thread lives in the portal. */
 export function threadHref(slug: string, topic: string): string {
   if (topic.startsWith("report:")) {
-    const [, cve, stage] = topic.split(":");
-    return `/portal/${slug}/reports/${cve}/${stage}#thread`;
+    const [, cve, stage, product] = topic.split(":");
+    return `/portal/${slug}/reports/${cve}/${stage}${product ? `?product=${encodeURIComponent(product)}` : ""}#thread`;
   }
   return `/portal/${slug}/findings?open=${encodeURIComponent(topic)}#${topic}`;
 }
 
 export function topicLabel(topic: string): string {
   if (topic.startsWith("report:")) {
-    const [, cve, stage] = topic.split(":");
-    return `${cve} ${stage.replace(/_/g, " ")} draft`;
+    const [, cve, stage, product] = topic.split(":");
+    return `${cve} ${stage.replace(/_/g, " ")} draft${product ? `, ${product}` : ""}`;
   }
   return topic;
 }

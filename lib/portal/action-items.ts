@@ -33,12 +33,21 @@ function shortHash(text: string): string {
   return (h >>> 0).toString(36);
 }
 
-export function reportItemId(r: { cve: string; stage: string }): string {
-  return `report:${r.cve}:${r.stage}`;
+/** What identifies a draft. One CVE can hit several products, and each needs its own report. */
+export type ReportRef = { cve: string; stage: string; product?: string };
+
+/** "LC-40 room controller 2.6" as "lc-40-room-controller-2.6", for ids and links. */
+export function productKey(product: string): string {
+  return product.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
 }
 
-export function questionItemId(q: { cve: string; question: string }): string {
-  return `question:${q.cve}:${shortHash(q.question)}`;
+/** Also the topic of the draft's message thread (see messages.ts). */
+export function reportItemId(r: ReportRef): string {
+  return `report:${r.cve}:${r.stage}${r.product ? `:${productKey(r.product)}` : ""}`;
+}
+
+export function questionItemId(q: { cve: string; product: string; question: string }): string {
+  return `question:${q.cve}:${shortHash(`${q.product} ${q.question}`)}`;
 }
 
 const STAGE_LABELS: Record<string, string> = {
@@ -65,9 +74,10 @@ export const REPORT_STAGE_TITLES: Record<string, string> = {
  * Where a report draft opens: its own page when the pipeline sent the
  * paste-ready fields, otherwise the finding (older drafts, advisories).
  */
-export function reportHref(slug: string, r: { cve: string; stage: string; fields?: unknown[] }): string {
+export function reportHref(slug: string, r: ReportRef & { fields?: unknown[] }): string {
+  const product = r.product ? `?product=${encodeURIComponent(productKey(r.product))}` : "";
   return r.fields && r.fields.length > 0
-    ? `/portal/${slug}/reports/${encodeURIComponent(r.cve)}/${encodeURIComponent(r.stage)}`
+    ? `/portal/${slug}/reports/${encodeURIComponent(r.cve)}/${encodeURIComponent(r.stage)}${product}`
     : `/portal/${slug}/findings#${r.cve}`;
 }
 
@@ -162,7 +172,7 @@ export function deriveActionItems(
       items.push({
         id: reportItemId(r),
         kind: "report",
-        title: `Approve the ${stageLabel(r.stage)} for ${r.cve}`,
+        title: `Approve the ${stageLabel(r.stage)} for ${r.cve}${r.product ? ` in ${r.product}` : ""}`,
         detail:
           r.fields && r.fields.length > 0
             ? "The draft is ready. Check it, copy each field into ENISA's Single Reporting Platform and submit it there."
@@ -179,7 +189,7 @@ export function deriveActionItems(
       items.push({
         id: questionItemId(q),
         kind: "question",
-        title: `A question about ${q.component}`,
+        title: `A question about ${q.component} in ${q.product}`,
         detail: q.question,
         href: `${base}/findings#${q.cve}`,
         external: false,

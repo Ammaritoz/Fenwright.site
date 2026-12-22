@@ -4,14 +4,14 @@ import { getClient } from "@/content/clients";
 import type { ReportField } from "@/content/clients/types";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { getCompletion } from "@/lib/airtable";
-import { REPORT_STAGES, REPORT_STAGE_TITLES, reportHref, reportItemId } from "@/lib/portal/action-items";
+import { REPORT_STAGES, REPORT_STAGE_TITLES, productKey, reportHref, reportItemId } from "@/lib/portal/action-items";
 import { formatCountdown, formatDateTime } from "@/lib/portal/format";
 import { CopyButton } from "@/components/portal/CopyButton";
 import { PrintButton } from "@/components/portal/PrintButton";
 import { ReportSubmittedForm } from "@/components/portal/ReportSubmittedForm";
 import { Thread } from "@/components/portal/Thread";
 import { getMessages } from "@/lib/portal/message-data";
-import { reportTopic, threadsByTopic } from "@/lib/portal/messages";
+import { threadsByTopic } from "@/lib/portal/messages";
 import { DataUnavailable } from "@/components/portal/dashboard/Widgets";
 import { night } from "@/components/portal/night";
 
@@ -36,7 +36,13 @@ function isBlankOptional(f: ReportField): boolean {
   return f.value.startsWith("(optional") || f.value === "(none)";
 }
 
-export default async function ReportPage({ params }: { params: { client: string; cve: string; stage: string } }) {
+export default async function ReportPage({
+  params,
+  searchParams,
+}: {
+  params: { client: string; cve: string; stage: string };
+  searchParams: { product?: string };
+}) {
   const client = getClient(params.client);
   if (!client) notFound();
   const cve = decodeURIComponent(params.cve);
@@ -51,16 +57,20 @@ export default async function ReportPage({ params }: { params: { client: string;
     );
   }
   const data = result.data;
-  const report = data.reports.find((r) => r.cve === cve && r.stage === stage);
+  // The same CVE can have a draft per product; without ?product= the first one opens.
+  const report = data.reports.find(
+    (r) => r.cve === cve && r.stage === stage && (!searchParams.product || (r.product && productKey(r.product) === searchParams.product)),
+  );
   if (!report || !report.fields?.length) notFound();
 
-  const finding = data.findings.find((f) => f.cve === cve);
-  const submittedAt = await getCompletion(client.slug, reportItemId(report));
+  const finding = data.findings.find((f) => f.cve === cve && (!report.product || f.product === report.product));
+  const itemId = reportItemId(report);
+  const submittedAt = await getCompletion(client.slug, itemId);
   const now = new Date();
   const left = report.dueAt ? formatCountdown(report.dueAt, now) : null;
   const gaps = report.fields.filter((f) => GAP.test(f.value));
   const requiredGaps = gaps.filter((f) => f.requirement === "required").length;
-  const meta = [cve, finding?.component, finding?.product].filter(Boolean).join(" · ");
+  const meta = [cve, finding?.component, report.product ?? finding?.product].filter(Boolean).join(" · ");
 
   return (
     <div className="mx-auto max-w-[52rem]">
@@ -92,7 +102,7 @@ export default async function ReportPage({ params }: { params: { client: string;
       {/* The three stages, linked where a draft exists. */}
       <nav aria-label="Report stages" className="mb-4 grid grid-cols-3 gap-1 print:hidden">
         {REPORT_STAGES.map((s) => {
-          const r = data.reports.find((x) => x.cve === cve && x.stage === s);
+          const r = data.reports.find((x) => x.cve === cve && x.stage === s && x.product === report.product);
           const current = s === stage;
           const label = REPORT_STAGE_TITLES[s];
           const cls = `block rounded-lg border px-3 py-2.5 text-[0.8rem] ${
@@ -228,7 +238,7 @@ export default async function ReportPage({ params }: { params: { client: string;
             <p className="mb-4 mt-2 text-[0.84rem] text-night-mute">
               Recording it here clears the deadline from your dashboard and keeps a timestamped record next to the draft.
             </p>
-            <ReportSubmittedForm slug={client.slug} cve={cve} stage={stage} />
+            <ReportSubmittedForm slug={client.slug} itemId={itemId} />
           </>
         )}
       </section>
@@ -236,8 +246,8 @@ export default async function ReportPage({ params }: { params: { client: string;
       <section id="thread" className={`${night.panel} mt-4 scroll-mt-24 px-5 py-5 sm:px-6 print:hidden`} aria-label="Questions about this draft">
         <Thread
           slug={client.slug}
-          topic={reportTopic(cve, stage)}
-          thread={threadsByTopic(messages).get(reportTopic(cve, stage))}
+          topic={itemId}
+          thread={threadsByTopic(messages).get(itemId)}
           allowRecheck={false}
           title="Questions about this draft"
         />

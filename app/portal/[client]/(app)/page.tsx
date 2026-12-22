@@ -154,14 +154,14 @@ function nextDeadline(data: DashboardData, items: ActionItem[], now: Date, slug:
   for (const r of open) {
     const itemId = reportItemId(r);
     if (!items.some((i) => i.id === itemId)) continue;
-    const f = data.findings.find((x) => x.cve === r.cve);
+    const f = data.findings.find((x) => x.cve === r.cve && (!r.product || x.product === r.product));
     return {
       cve: r.cve,
       stage: r.stage,
       dueAt: r.dueAt!,
       itemId,
       component: f?.component,
-      product: f?.product,
+      product: r.product ?? f?.product,
       exploited: Boolean(f?.exploited),
       draftHref: r.fields?.length ? reportHref(slug, r) : null,
     };

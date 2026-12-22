@@ -197,8 +197,10 @@ describe("completable items and stable ids", () => {
     expect(new Set(b.map((i) => i.id)).size).toBe(2);
   });
 
-  it("derives report ids from the CVE and stage", () => {
-    expect(reportItemId({ cve: "CVE-2026-31337", stage: "early_warning" })).toBe("report:CVE-2026-31337:early_warning");
+  it("derives report ids from the CVE, stage and product", () => {
+    const r = { cve: "CVE-2026-31337", stage: "early_warning" };
+    expect(reportItemId(r)).toBe("report:CVE-2026-31337:early_warning");
+    expect(reportItemId({ ...r, product: "LC-40 room controller 2.6" })).toBe("report:CVE-2026-31337:early_warning:lc-40-room-controller-2.6");
   });
 });
 
@@ -298,7 +300,25 @@ describe("report drafts in the portal", () => {
     const client = getClient("lowmoor-controls-222d0f7e")!;
     const items = deriveActionItems(client, dashboardFixture(NOW), NOW);
     const report = items.find((i) => i.kind === "report")!;
-    expect(report.href).toBe("/portal/lowmoor-controls-222d0f7e/reports/CVE-2026-31337/early_warning");
+    expect(report.href).toBe("/portal/lowmoor-controls-222d0f7e/reports/CVE-2026-31337/early_warning?product=lc-gw-building-gateway-1.9");
+  });
+
+  it("keeps one CVE's drafts and questions for two products apart, so finishing one leaves the other", () => {
+    const f = dashboardFixture(NOW);
+    const data = {
+      ...f,
+      reports: [f.reports[0], { ...f.reports[0], product: "LC-40 room controller 2.6" }],
+      questions: [f.questions![0], { ...f.questions![0], product: "LC-40 room controller 2.6" }],
+    };
+    expect(parseDashboard(data).ok).toBe(true);
+    const items = deriveActionItems(clientWith({}), data, NOW);
+    for (const kind of ["report", "question"]) {
+      const two = items.filter((i) => i.kind === kind);
+      expect(two).toHaveLength(2);
+      expect(new Set(two.map((i) => i.id)).size).toBe(2);
+      expect(new Set(two.map((i) => i.title)).size).toBe(2);
+    }
+    expect(new Set(items.filter((i) => i.kind === "report").map((i) => i.href)).size).toBe(2);
   });
 
   it("rejects a field with an unknown requirement level", () => {

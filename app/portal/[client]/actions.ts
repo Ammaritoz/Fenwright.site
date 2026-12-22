@@ -38,6 +38,8 @@ const NOT_SAVED = "We could not save that just now. Please try again in a moment
 
 /** A URL segment: a client's slug or one of their documents'. */
 const slugField = z.string().min(1).max(120);
+/** A dashboard item's id or a thread's topic. Long enough for one naming a product. */
+const itemIdField = z.string().min(1).max(300);
 
 // --- Shared by every action ----------------------------------------------------
 
@@ -263,7 +265,7 @@ export async function openBillingPortal(_prev: ActionState, formData: FormData):
 
 // --- Marking things done ------------------------------------------------------------
 
-const doneSchema = z.object({ slug: slugField, itemId: z.string().min(1).max(200) });
+const doneSchema = z.object({ slug: slugField, itemId: itemIdField });
 
 /**
  * "Mark as done" on a report draft or an engineer question.
@@ -300,8 +302,7 @@ export async function markItemDone(_prev: ActionState, formData: FormData): Prom
 
 const submittedSchema = z.object({
   slug: slugField,
-  cve: z.string().min(1).max(40),
-  stage: z.string().min(1).max(40),
+  itemId: itemIdField,
   confirmed: z.literal("yes"),
 });
 
@@ -318,21 +319,21 @@ export async function markReportSubmitted(_prev: ActionState, formData: FormData
   const parsed = submittedSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: TRY_AGAIN };
 
-  const { slug, cve, stage } = parsed.data;
+  const { slug, itemId } = parsed.data;
   const auth = await signedInClient(slug);
   if (!auth.client) return { error: auth.error };
 
   const dashboard = await getDashboard(slug);
-  const report = dashboard.ok ? dashboard.data.reports.find((r) => r.cve === cve && r.stage === stage) : undefined;
+  const report = dashboard.ok ? dashboard.data.reports.find((r) => reportItemId(r) === itemId) : undefined;
   if (!report) return { error: "That draft is no longer available. Refresh the page." };
 
   return save(
     "report submission save",
     logCompletion({
       clientSlug: slug,
-      itemId: reportItemId(report),
+      itemId,
       kind: "report",
-      title: `Submitted the ${stageLabel(stage)} for ${cve}`,
+      title: `Submitted the ${stageLabel(report.stage)} for ${report.cve}${report.product ? ` in ${report.product}` : ""}`,
       ip: clientIpFromHeaders(headers()),
     }),
   );
@@ -342,7 +343,7 @@ export async function markReportSubmitted(_prev: ActionState, formData: FormData
 
 const messageSchema = z.object({
   slug: slugField,
-  topic: z.string().min(1).max(120),
+  topic: itemIdField,
   body: z
     .string()
     .trim()

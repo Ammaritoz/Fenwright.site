@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { dashboardFixture } from "@/lib/portal/dashboard-fixture";
 import type { MessageRow } from "@/lib/airtable";
-import { freshReplies, reportTopic, threadHref, threadsByTopic, topicBelongs } from "@/lib/portal/messages";
+import { reportItemId } from "@/lib/portal/action-items";
+import { freshReplies, threadHref, threadsByTopic, topicBelongs } from "@/lib/portal/messages";
 
 const row = (over: Partial<MessageRow>): MessageRow => ({
   id: Math.random().toString(36).slice(2),
@@ -45,13 +46,15 @@ describe("topics", () => {
   it("accept only this client's findings and reports", () => {
     expect(topicBelongs(data, data.findings[0].cve)).toBe(true);
     const r = data.reports[0];
-    expect(topicBelongs(data, reportTopic(r.cve, r.stage))).toBe(true);
+    expect(topicBelongs(data, reportItemId(r))).toBe(true);
     expect(topicBelongs(data, "CVE-1999-0001")).toBe(false);
     expect(topicBelongs(data, `report:${r.cve}:not_a_stage`)).toBe(false);
+    expect(topicBelongs(data, reportItemId({ ...r, product: "Another product 1.0" }))).toBe(false);
   });
 
   it("link a finding thread so the row opens", () => {
     expect(threadHref("acme", "CVE-2026-1")).toBe("/portal/acme/findings?open=CVE-2026-1#CVE-2026-1");
     expect(threadHref("acme", "report:CVE-2026-1:final")).toBe("/portal/acme/reports/CVE-2026-1/final#thread");
+    expect(threadHref("acme", "report:CVE-2026-1:final:lc-40-2.6")).toBe("/portal/acme/reports/CVE-2026-1/final?product=lc-40-2.6#thread");
   });
 });

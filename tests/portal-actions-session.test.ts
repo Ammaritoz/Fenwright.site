@@ -233,6 +233,9 @@ describe("startPayment", () => {
   });
 });
 
+/** The fixture's one report draft. */
+const REPORT = reportItemId({ cve: "CVE-2026-31337", stage: "early_warning", product: "LC-GW building gateway 1.9" });
+
 describe("markItemDone", () => {
   const doneForm = (itemId: string, slug = SLUG) => {
     const f = new FormData();
@@ -240,9 +243,9 @@ describe("markItemDone", () => {
     f.set("itemId", itemId);
     return f;
   };
-  const REPORT = reportItemId({ cve: "CVE-2026-31337", stage: "early_warning" });
   const QUESTION = questionItemId({
     cve: "CVE-2026-18810",
+    product: "LC-40 room controller 2.5",
     question: "Is CONFIG_NF_TABLES enabled in the 2.5 kernel build? A yes or no settles this one.",
   });
 
@@ -361,7 +364,7 @@ describe("unlockPortal", () => {
 describe("markReportSubmitted", () => {
   const form = (over: Record<string, string> = {}) => {
     const f = new FormData();
-    for (const [k, v] of Object.entries({ slug: SLUG, cve: "CVE-2026-31337", stage: "early_warning", confirmed: "yes", ...over })) {
+    for (const [k, v] of Object.entries({ slug: SLUG, itemId: REPORT, confirmed: "yes", ...over })) {
       f.set(k, v);
     }
     return f;
@@ -384,8 +387,10 @@ describe("markReportSubmitted", () => {
 
   it("refuses a draft that is not in this client's snapshot", async () => {
     cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
-    const r = await markReportSubmitted({}, form({ cve: "CVE-2099-0001" }));
-    expect(r.error).toMatch(/no longer available/i);
+    for (const itemId of [REPORT.replace("31337", "00001"), REPORT.replace("lc-gw", "lc-40")]) {
+      const r = await markReportSubmitted({}, form({ itemId }));
+      expect(r.error).toMatch(/no longer available/i);
+    }
     expect(logCompletion).not.toHaveBeenCalled();
   });
 
@@ -395,9 +400,9 @@ describe("markReportSubmitted", () => {
     expect(r.ok).toBe(true);
     expect(logCompletion).toHaveBeenCalledOnce();
     const arg = logCompletion.mock.calls[0][0] as { itemId: string; kind: string; title: string };
-    expect(arg.itemId).toBe(reportItemId({ cve: "CVE-2026-31337", stage: "early_warning" }));
+    expect(arg.itemId).toBe(REPORT);
     expect(arg.kind).toBe("report");
-    expect(arg.title).toMatch(/Submitted the 24-hour early warning/);
+    expect(arg.title).toBe("Submitted the 24-hour early warning for CVE-2026-31337 in LC-GW building gateway 1.9");
   });
 });
 

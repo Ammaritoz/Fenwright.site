@@ -77,6 +77,7 @@ export function dashboardFixture(now: Date = new Date()): DashboardData {
     reports: [
       {
         cve: "CVE-2026-31337",
+        product: "LC-GW building gateway 1.9",
         stage: "early_warning",
         createdAt: at(4),
         dueAt: new Date(now.getTime() + 15 * 3_600_000).toISOString(),

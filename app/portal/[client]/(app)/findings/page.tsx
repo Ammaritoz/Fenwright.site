@@ -142,6 +142,12 @@ export default async function FindingsPage({
                       const st = STATUS[f.status];
                       const dot = colorForProduct(result.data, f.product);
                       const thread = threads.get(findingTopic(f.cve));
+                      const drafts = REPORT_STAGES.flatMap(
+                        (s) =>
+                          result.data.reports.find(
+                            (r) => r.cve === f.cve && r.stage === s && r.fields?.length && (!r.product || r.product === f.product),
+                          ) ?? [],
+                      );
                       return (
                         <li key={`${f.cve}-${f.component}-${f.product}`} id={first ? f.cve : undefined} className="scroll-mt-24 border-t border-night-rule">
                           <details className="group open:bg-night-raised/50" open={searchParams?.open === f.cve || undefined}>
@@ -199,16 +205,13 @@ export default async function FindingsPage({
                                   {f.reasoning ??
                                     (f.justification ? f.justification.replace(/_/g, " ") : "Not assessed yet. It is in the queue.")}
                                 </p>
-                                {result.data.reports.some((r) => r.cve === f.cve && r.fields?.length) && (
+                                {drafts.length > 0 && (
                                   <div className="mt-4 flex flex-wrap gap-2">
-                                    {REPORT_STAGES.map((s) => {
-                                      const r = result.data.reports.find((x) => x.cve === f.cve && x.stage === s && x.fields?.length);
-                                      return r ? (
-                                        <Link key={s} href={reportHref(client.slug, r)} className={night.btn}>
-                                          {REPORT_STAGE_TITLES[s]} draft
-                                        </Link>
-                                      ) : null;
-                                    })}
+                                    {drafts.map((r) => (
+                                      <Link key={r.stage} href={reportHref(client.slug, r)} className={night.btn}>
+                                        {REPORT_STAGE_TITLES[r.stage]} draft
+                                      </Link>
+                                    ))}
                                   </div>
                                 )}
                                 <div className="mt-6 border-t border-night-rule pt-5">

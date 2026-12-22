@@ -64,6 +64,7 @@ const dashboardSchema = z.object({
   reports: z.array(
     z.object({
       cve: z.string(),
+      product: z.string().optional(),
       stage: z.string(),
       createdAt: isoTs.nullable(),
       dueAt: isoTs.optional(),

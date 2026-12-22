@@ -212,11 +212,40 @@ describe("action items", () => {
 });
 
 describe("completable items and stable ids", () => {
-  it("lets the client clear report drafts and questions, and nothing else", () => {
+  it("lets the client clear report drafts, and nothing else: a question needs an answer", () => {
     const docs = [agreementDoc(), invoiceDoc("2027-02-20")];
     const items = deriveActionItems(clientWith({ docs, uploadUrl: "https://www.fenwright.ie/upload/x" }), dashboardFixture(NOW), NOW);
     const byKind = Object.fromEntries(items.map((i) => [i.kind, i.completable]));
-    expect(byKind).toMatchObject({ report: true, question: true, agreement: false, invoice: false, upload: false });
+    expect(byKind).toMatchObject({ report: true, question: false, agreement: false, invoice: false, upload: false });
+  });
+
+  it("asks a question once however many findings wait on it, and keeps its id as they change", () => {
+    const data = dashboardFixture(NOW);
+    const q = data.questions![0];
+    const ask = (...cves: string[]) =>
+      deriveActionItems(clientWith({}), { ...data, questions: cves.map((cve) => ({ ...q, cve })) }, NOW).filter((i) => i.kind === "question");
+    const three = ask("CVE-1", "CVE-2", "CVE-3");
+    expect(three).toHaveLength(1);
+    expect(three[0].cves).toEqual(["CVE-1", "CVE-2", "CVE-3"]);
+    expect(three[0].detail).toContain("3 findings");
+    expect(ask("CVE-3")[0].id).toBe(three[0].id);
+  });
+
+  it("does not say a report is due, or ready, before we know the product was exploited", async () => {
+    const { needsExploitEvidence, requiredGaps } = await import("@/lib/portal/draft-gaps");
+    const data = dashboardFixture(NOW);
+    const report = () => deriveActionItems(clientWith({}), data, NOW).find((i) => i.kind === "report")!;
+    const fields = data.reports[0].fields!;
+    expect(needsExploitEvidence(fields)).toBe(true);
+    expect(report().title).toMatch(/^Check if you need to send/);
+    expect(report().detail).toMatch(/alone does not make a report mandatory/);
+    const summary = fields.find((f) => f.label === "Summary")!;
+    summary.value = summary.value.replace(/\[CLIENT TO CONFIRM: [^\]]+\]/, "Seen on two sites");
+    expect(needsExploitEvidence(fields)).toBe(false);
+    expect(requiredGaps(fields)).toBe(1);
+    expect(report().detail).toMatch(/one fact only you have/);
+    fields.find((f) => f.label.startsWith("Member States"))!.value = "Ireland";
+    expect(report().detail).toMatch(/The draft is ready/);
   });
 
   it("gives a question the same id wherever it sits in the list", () => {

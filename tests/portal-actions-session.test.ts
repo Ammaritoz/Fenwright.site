@@ -49,7 +49,7 @@ const { createSubscriptionCheckout, createBillingPortal } = vi.hoisted(() => ({
 vi.mock("@/lib/portal/subscription", () => ({ createSubscriptionCheckout, createBillingPortal }));
 vi.mock("@/lib/ratelimit", () => ({ rateLimit: vi.fn(async () => ({ success: true })) }));
 
-import { acceptAgreement, markItemDone, markReportSubmitted, openBillingPortal, postMessage, startPayment, startSubscription, submitFeedback, unlockPortal } from "@/app/portal/[client]/actions";
+import { acceptAgreement, answerQuestion, markItemDone, markReportSubmitted, openBillingPortal, postMessage, startPayment, startSubscription, submitFeedback, unlockPortal } from "@/app/portal/[client]/actions";
 import { rateLimit } from "@/lib/ratelimit";
 import { questionItemId, reportItemId } from "@/lib/portal/action-items";
 import { NextRequest } from "next/server";
@@ -235,6 +235,13 @@ describe("startPayment", () => {
   });
 });
 
+/** The fixture's one engineer question. */
+const QUESTION = questionItemId({
+  product: "LC-40 room controller 2.5",
+  component: "linux 5.15.71",
+  question: "Is CONFIG_NF_TABLES enabled in the 2.5 kernel build? A yes or no settles this one.",
+});
+
 /** The fixture's one report draft. */
 const REPORT = reportItemId({ cve: "CVE-2026-31337", stage: "early_warning", product: "LC-GW building gateway 1.9" });
 
@@ -245,11 +252,6 @@ describe("markItemDone", () => {
     f.set("itemId", itemId);
     return f;
   };
-  const QUESTION = questionItemId({
-    cve: "CVE-2026-18810",
-    product: "LC-40 room controller 2.5",
-    question: "Is CONFIG_NF_TABLES enabled in the 2.5 kernel build? A yes or no settles this one.",
-  });
 
   it("records nothing without a session", async () => {
     const r = await markItemDone({}, doneForm(REPORT));
@@ -274,11 +276,10 @@ describe("markItemDone", () => {
     );
   });
 
-  it("marks an open engineer question done", async () => {
+  it("does not clear a question without an answer", async () => {
     cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
-    const r = await markItemDone({}, doneForm(QUESTION));
-    expect(r.ok).toBe(true);
-    expect(logCompletion).toHaveBeenCalledWith(expect.objectContaining({ itemId: QUESTION, kind: "question" }));
+    expect((await markItemDone({}, doneForm(QUESTION))).error).toBeTruthy();
+    expect(logCompletion).not.toHaveBeenCalled();
   });
 
   it("refuses ids that are invented, or that belong to items a client cannot clear", async () => {
@@ -461,6 +462,54 @@ describe("automatic billing actions", () => {
     const res = await openBillingPortal({}, form({}));
     expect(res.error).toMatch(/session/i);
     expect(createBillingPortal).not.toHaveBeenCalled();
+  });
+});
+
+describe("answerQuestion", () => {
+  const send = (over: Record<string, string> = {}) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({ slug: SLUG, itemId: QUESTION, body: "Yes, it is on", ...over })) f.set(k, v);
+    return answerQuestion({}, f);
+  };
+  beforeEach(() => {
+    logMessage.mockClear();
+    logCompletion.mockClear();
+  });
+
+  it("refuses without a session, or for another client's session", async () => {
+    expect((await send()).error).toMatch(/session/i);
+    cookieJar.set(sessionCookieName(SLUG), await signSession("another-client-00000000"));
+    expect((await send()).error).toMatch(/session/i);
+    expect(logMessage).not.toHaveBeenCalled();
+    expect(logCompletion).not.toHaveBeenCalled();
+  });
+
+  it("sends the answer with its question to the finding's thread, then clears the question", async () => {
+    cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
+    expect((await send()).ok).toBe(true);
+    const sent = logMessage.mock.calls[0][0] as { topic: string; body: string; clientSlug: string };
+    expect(sent).toMatchObject({ clientSlug: SLUG, topic: "CVE-2026-18810" });
+    expect(sent.body).toContain("Is CONFIG_NF_TABLES enabled");
+    expect(sent.body).toContain("Answer: Yes, it is on");
+    expect(logCompletion).toHaveBeenCalledWith(expect.objectContaining({ itemId: QUESTION, kind: "question" }));
+  });
+
+  it("refuses an empty answer, an invented question and an item that is not a question", async () => {
+    cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
+    expect((await send({ body: "  " })).error).toMatch(/answer/i);
+    expect((await send({ itemId: "question:nope" })).error).toMatch(/no longer open/i);
+    expect((await send({ itemId: REPORT })).error).toMatch(/no longer open/i);
+    expect(logMessage).not.toHaveBeenCalled();
+    expect(logCompletion).not.toHaveBeenCalled();
+  });
+
+  it("keeps the question open when the answer could not be sent, and says so when only clearing it failed", async () => {
+    cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
+    logMessage.mockRejectedValueOnce(new Error("airtable down"));
+    expect((await send()).error).toMatch(/could not send/i);
+    expect(logCompletion).not.toHaveBeenCalled();
+    logCompletion.mockRejectedValueOnce(new Error("airtable down"));
+    expect((await send()).error).toMatch(/we have your answer/i);
   });
 });
 

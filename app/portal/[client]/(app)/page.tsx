@@ -9,6 +9,7 @@ import { freshReplies, threadHref, threadsByTopic, topicLabel } from "@/lib/port
 import { clientCanPayOnline, invoiceBalance, isSettled, stripePaidAmount } from "@/lib/portal/checkout";
 import { deriveActionItems, questionItemId, reportHref, reportItemId, type ActionItem } from "@/lib/portal/action-items";
 import { approvedReportIds } from "@/lib/portal/approval";
+import { needsExploitEvidence, requiredGaps } from "@/lib/portal/draft-gaps";
 import { formatMoney } from "@/lib/portal/format";
 import { getBilling, type Billing } from "@/lib/portal/subscription";
 import { BILLING_INTERVALS, DEFAULT_INTERVAL, PLANS, approvesInPortal, periodPrice, type BillingInterval } from "@/config/plans";
@@ -165,6 +166,8 @@ function nextDeadline(data: DashboardData, items: ActionItem[], now: Date, slug:
       component: f?.component,
       product: r.product ?? f?.product,
       exploited: Boolean(f?.exploited),
+      needsEvidence: needsExploitEvidence(r.fields),
+      gaps: requiredGaps(r.fields),
       draftHref: r.fields?.length ? reportHref(slug, r) : null,
     };
   }

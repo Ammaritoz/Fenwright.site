@@ -159,7 +159,7 @@ export function UploadForm({
   return (
     <div className="mt-6">
       <label htmlFor="firmware" className={`block text-sm font-medium ${t.label}`}>
-        Firmware file
+        Firmware or parts list
       </label>
       <input
         id="firmware"
@@ -172,7 +172,7 @@ export function UploadForm({
         className={`mt-2 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:px-3 file:py-2 file:text-sm file:font-medium ${t.file}`}
       />
       <p className={`mt-2 text-xs leading-relaxed ${t.hint}`}>
-        A firmware image, update file or zip, up to {maxMb} MB. One firmware per upload.
+        A firmware image, update file or zip, or a parts list (SBOM) in CycloneDX or SPDX format, up to {maxMb} MB. One product per upload.
       </p>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2">

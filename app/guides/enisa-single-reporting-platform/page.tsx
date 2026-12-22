@@ -141,8 +141,11 @@ export default function EnisaSrpGuidePage() {
                 </li>
               </UL>
               <P>
-                The clock runs from when you become aware, and it doesn&rsquo;t stop for
-                weekends. A Friday-evening alert means a Saturday-evening early warning.
+                The clock runs from when you become aware: when a prompt first check leaves you
+                reasonably certain that a vulnerability in your product is being exploited. Being
+                on an exploited list is a reason to check straight away, not proof by itself.
+                Don&rsquo;t count on extra time for weekends: if you&rsquo;re certain on Friday
+                evening, the early warning is due by Saturday evening.
               </P>
 
               <H2>Assigned Representatives: who can use it for you</H2>

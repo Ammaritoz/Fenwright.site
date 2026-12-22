@@ -68,7 +68,7 @@ export const site = {
         {
           day: "Wed",
           time: "14:00",
-          leak: "An exploited hole is confirmed in your firmware. The 24-hour clock starts",
+          leak: "Attackers have used that hole on your product. The 24-hour clock starts",
           fix: "Early-warning draft in your hands, ready to submit",
         },
         {
@@ -86,7 +86,7 @@ export const site = {
         {
           day: "Sat",
           time: "10:00",
-          leak: "Friday evening's exploited hole needs an early warning by 18:00. Your engineers are off",
+          leak: "An attack on your product, confirmed Friday evening, needs an early warning by 18:00. Your engineers are off",
           fix: "On Assured: checked and drafted overnight, ready for you to approve",
         },
       ],
@@ -153,7 +153,7 @@ export const site = {
       },
       {
         title: "We check it against known holes",
-        body: "Known security holes in those parts, and any on the actively exploited lists that would start the 24-hour clock.",
+        body: "Known security holes in those parts, and any that attackers are already using somewhere. Those are the ones to check first, because they could become a 24-hour report.",
       },
       {
         title: "You get a short report",

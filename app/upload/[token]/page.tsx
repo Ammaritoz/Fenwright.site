@@ -42,7 +42,7 @@ export default function UploadPage({ params }: { params: { token: string } }) {
         </div>
 
         <div className="mt-8 rounded-xl2 border border-stone-200 bg-white p-7 shadow-card">
-          <h1 className="font-display text-xl font-bold text-ink">Send your firmware</h1>
+          <h1 className="font-display text-xl font-bold text-ink">Send your firmware or parts list</h1>
 
           {state === "ok" && (
             <>

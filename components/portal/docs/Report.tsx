@@ -62,6 +62,43 @@ function Metric({
   );
 }
 
+/**
+ * What the firmware checks found, per product. The section may run over a page
+ * when printed (several products would otherwise jump to a new page together);
+ * each product's block stays whole.
+ */
+function LockedDown({ data }: { data: NonNullable<ReportDoc["lockedDown"]> }) {
+  return (
+    <DocSection title={data.title} className="!break-inside-auto">
+      <p className="break-after-avoid text-xs leading-relaxed text-stone-500">{data.note}</p>
+      {data.products.map((p) => (
+        <div key={p.product} className="mt-5 break-inside-avoid">
+          <h3 className="font-sans text-[0.94rem] font-semibold text-ink">{p.product}</h3>
+          <ul className="mt-2 divide-y divide-stone-200 border-y border-stone-200">
+            {p.items.map((item) => (
+              <li key={item.title} className="break-inside-avoid py-3">
+                <div className="flex items-baseline justify-between gap-4">
+                  <p className="text-[0.94rem] text-ink">{item.title}</p>
+                  <p
+                    className={`shrink-0 text-xs font-medium ${
+                      item.label === "Gap" ? "text-red-600" : item.label === "To confirm" ? "text-stone-600" : "text-accent-700"
+                    }`}
+                  >
+                    {item.label}
+                  </p>
+                </div>
+                <p className="mt-1 text-sm leading-relaxed text-stone-600">{item.detail}</p>
+                {item.seen && <p className="mt-1 break-words text-xs leading-relaxed text-stone-500">Seen: {item.seen}</p>}
+                {item.change && <p className="mt-1 text-xs font-medium text-stone-600">{item.change}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </DocSection>
+  );
+}
+
 export function Report({ client, payload }: { client: Client; payload: ReportDoc }) {
   const m = payload.metrics;
   const prev = m.previous;
@@ -135,6 +172,8 @@ export function Report({ client, payload }: { client: Client; payload: ReportDoc
           </p>
         )}
       </DocSection>
+
+      {payload.lockedDown && payload.lockedDown.products.length > 0 && <LockedDown data={payload.lockedDown} />}
 
       <DocSection title="What we did this month">
         <DocList items={payload.actionsTaken} />

@@ -16,17 +16,25 @@ export const PLANS = {
     /** The packageTiers entry this plan is priced from. */
     tier: "Founding Core",
     monthly: 75000,
+    submitsOnApproval: false,
     description: "CRA vulnerability monitoring and Article 14 report drafting",
   },
   "founding-assured": {
     name: "Founding Assured",
     tier: "Founding Assured",
     monthly: 140000,
+    /** We can submit for the client (where agreed in writing), so the portal records their written approval. */
+    submitsOnApproval: true,
     description: "CRA vulnerability monitoring and Article 14 reporting, seven days a week",
   },
 } as const;
 
 export type PlanId = keyof typeof PLANS;
+
+/** Whether this client approves report drafts in the portal. On other plans they submit reports themselves. */
+export function approvesInPortal(client: { subscription?: { plan: PlanId } }): boolean {
+  return client.subscription ? PLANS[client.subscription.plan].submitsOnApproval : false;
+}
 
 /** How often a client can choose to be billed. Same monthly price either way (Services Agreement 4.3). */
 export const BILLING_INTERVALS = {

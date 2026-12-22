@@ -197,6 +197,24 @@ export type ReportDoc = {
   actionsTaken: string[];
   /** What happens next month. */
   nextMonth: string[];
+  /**
+   * The firmware checks per product, from `fenwright-watch monthly`. Left out
+   * for months or products without any. `change` is what moved since last month.
+   */
+  lockedDown?: {
+    title: string;
+    note: string;
+    products: {
+      product: string;
+      items: {
+        title: string;
+        label: "Gap" | "None found" | "OK" | "To confirm";
+        detail: string;
+        seen?: string;
+        change?: string;
+      }[];
+    }[];
+  };
 };
 
 export type PaymentDoc = {
@@ -374,6 +392,18 @@ export type FindingStatus = "affected" | "not_affected" | "under_investigation" 
 /** One field of an Article 14 draft. A value containing "[CLIENT TO CONFIRM: ...]" is a gap for the client to fill. */
 export type ReportField = { label: string; requirement: "required" | "if available" | "optional"; value: string };
 
+/** One thing an automatic check read from a product's firmware files. */
+export type HardeningCheck = {
+  key: "passwords" | "debug" | "updates";
+  title: string;
+  /** "ask": the files alone cannot settle it. */
+  state: "gap" | "clear" | "ask";
+  detail: string;
+  /** What was seen in the files, at most 4. */
+  evidence: string[];
+  checkedAt: string;
+};
+
 export type DashboardData = {
   generatedAt: string;
   /** True once every product in scope is under continuous monitoring. */
@@ -384,6 +414,8 @@ export type DashboardData = {
     components: number;
     lastScanned: string;
     monitoredSince?: string;
+    /** How the firmware is locked down. Optional: older snapshots have none. */
+    hardening?: HardeningCheck[];
   }[];
   totals: {
     components: number;

@@ -1,4 +1,5 @@
 import type { Client, DashboardData, InvoiceDoc } from "@/content/clients/types";
+import { approvesInPortal } from "@/config/plans";
 
 /**
  * "Needs your attention": the top of the client dashboard.
@@ -107,7 +108,9 @@ export function deriveActionItems(
   /** Slugs of invoice documents already paid in full (flag in the file, or Stripe). */
   settledInvoices: ReadonlySet<string> = new Set(),
   /** How many uploads this client has already sent. Once any have arrived we stop asking. */
-  uploadsReceived = 0
+  uploadsReceived = 0,
+  /** Ids of the drafts whose present version the client has approved (lib/portal/approval.ts). */
+  approvedReports: ReadonlySet<string> = new Set()
 ): ActionItem[] {
   const base = `/portal/${client.slug}`;
   const items: ActionItem[] = [];
@@ -169,19 +172,28 @@ export function deriveActionItems(
       // well be done. Only open deadlines are asked for; past ones stay in
       // the activity feed.
       if (!r.dueAt || dueTime(r.dueAt) < now.getTime()) continue;
+      const id = reportItemId(r);
+      const name = `the ${stageLabel(r.stage)} for ${r.cve}${r.product ? ` in ${r.product}` : ""}`;
+      // On Assured the approval is given, by name, on the draft's own page.
+      // "Mark as done" would record a submission instead, so it is not offered.
+      const approveThere = approvesInPortal(client) && Boolean(r.fields?.length) && REPORT_STAGES.some((s) => s === r.stage);
+      const approved = approveThere && approvedReports.has(id);
       items.push({
-        id: reportItemId(r),
+        id,
         kind: "report",
-        title: `Approve the ${stageLabel(r.stage)} for ${r.cve}${r.product ? ` in ${r.product}` : ""}`,
-        detail:
-          r.fields && r.fields.length > 0
+        title: `${approved ? "You approved" : "Approve"} ${name}`,
+        detail: approved
+          ? "If we submit for you, there is nothing more to do. If you submit it yourself, record that on the draft's page."
+          : approveThere
+            ? "The draft is ready. Read it and approve it on its page. If we submit for you, we submit only the version you approve."
+            : r.fields && r.fields.length > 0
             ? "The draft is ready. Check it, copy each field into ENISA's Single Reporting Platform and submit it there."
             : "We have sent you the draft. Approve it and submit it on ENISA's Single Reporting Platform.",
         href: reportHref(client.slug, r),
         external: false,
         due: r.dueAt,
         urgency: urgencyFor(r.dueAt, now, 6 * 3_600_000),
-        completable: true,
+        completable: !approveThere,
       });
     }
 

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getClient } from "@/content/clients";
-import type { DashboardData, FindingStatus } from "@/content/clients/types";
+import type { DashboardData, FindingStatus, HardeningCheck } from "@/content/clients/types";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { formatAgoShort, formatDateTime } from "@/lib/portal/format";
 import { colorForProduct, productColor, productLabel } from "@/lib/portal/product-colors";
 import { DataUnavailable } from "@/components/portal/dashboard/Widgets";
 import { night } from "@/components/portal/night";
 import { REPORT_STAGES, REPORT_STAGE_TITLES, reportHref } from "@/lib/portal/action-items";
+import { HARDENING_NOTE, hardeningLabel } from "@/lib/portal/hardening";
 import { getMessages } from "@/lib/portal/message-data";
 import { findingTopic, threadsByTopic } from "@/lib/portal/messages";
 import { Thread } from "@/components/portal/Thread";
@@ -46,6 +47,54 @@ function Products({ data }: { data: DashboardData }) {
           <p className="mt-1.5 font-mono text-[0.72rem] text-night-mute">
             {p.components.toLocaleString("en-IE")} components · scanned {formatDateTime(p.lastScanned)}
           </p>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+const HARDENING_DOT: Record<HardeningCheck["state"], string> = {
+  gap: "bg-signal-orange",
+  ask: "bg-signal-amber",
+  clear: "bg-signal-clear",
+};
+
+/** What the firmware's own files say about passwords, debug access and updates. Hidden until a product has checks. */
+function LockedDown({ data }: { data: DashboardData }) {
+  const checked = data.products.flatMap((p, i) => (p.hardening?.length ? [{ p, i, checks: p.hardening }] : []));
+  if (checked.length === 0) return null;
+  return (
+    <section className={`${night.panel} overflow-hidden`} aria-labelledby="hardening-title">
+      <div className="px-5 pb-4 pt-4 sm:px-6">
+        <h2 id="hardening-title" className={night.h2}>
+          How it is locked down
+        </h2>
+        <p className="mt-1.5 text-[0.8rem] text-night-mute">{HARDENING_NOTE}</p>
+      </div>
+      {checked.map(({ p, i, checks }) => (
+        <div key={productLabel(p)} className="border-t border-night-rule px-5 py-4 sm:px-6">
+          <h3 className="flex items-center gap-2 font-ui text-[0.86rem] font-normal text-night-text">
+            <span aria-hidden="true" className="h-[7px] w-[7px] rounded-full" style={{ background: productColor(i) }} />
+            {p.name} <span className="text-night-mute">{p.version}</span>
+          </h3>
+          <ul className="mt-3 space-y-4">
+            {checks.map((c) => (
+              <li key={c.key} className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_7rem_minmax(0,1fr)]">
+                <span className="text-[0.84rem] text-night-text">{c.title}</span>
+                <span className="inline-flex items-center gap-2 self-start text-[0.82rem] text-night-text">
+                  <span aria-hidden="true" className={`h-2 w-2 rounded-sm ${HARDENING_DOT[c.state]}`} />
+                  {hardeningLabel(c)}
+                </span>
+                <div className="min-w-0 text-[0.84rem] leading-relaxed text-night-dim">
+                  <p>{c.detail}</p>
+                  {c.evidence.length > 0 && (
+                    <p className="mt-1 break-words font-mono text-[0.72rem] text-night-mute">Seen: {c.evidence.join(", ")}</p>
+                  )}
+                  <p className="mt-1 font-mono text-[0.72rem] text-night-mute">Checked {formatDateTime(c.checkedAt)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       ))}
     </section>
@@ -254,6 +303,8 @@ export default async function FindingsPage({
               )}
             </div>
           </section>
+
+          <LockedDown data={result.data} />
 
           {result.data.products.length > 0 && <Products data={result.data} />}
         </div>

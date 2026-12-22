@@ -3,9 +3,11 @@ import { notFound } from "next/navigation";
 import { getClient } from "@/content/clients";
 import type { ReportField } from "@/content/clients/types";
 import { getDashboard } from "@/lib/portal/dashboard";
-import { getCompletion } from "@/lib/airtable";
+import { getCompletion, listReportApprovals } from "@/lib/airtable";
 import { REPORT_STAGES, REPORT_STAGE_TITLES, productKey, reportHref, reportItemId } from "@/lib/portal/action-items";
+import { GAP, approvalState, canApprove, draftHash, requiredGaps as countRequiredGaps } from "@/lib/portal/approval";
 import { formatCountdown, formatDateTime } from "@/lib/portal/format";
+import { ApproveReportForm } from "@/components/portal/ApproveReportForm";
 import { CopyButton } from "@/components/portal/CopyButton";
 import { PrintButton } from "@/components/portal/PrintButton";
 import { ReportSubmittedForm } from "@/components/portal/ReportSubmittedForm";
@@ -24,12 +26,13 @@ import { night } from "@/components/portal/night";
  * gaps are marked: those are facts only the client has. The client submits and
  * records it here, with a timestamp, unless it is on Assured, reports through
  * Ireland and has agreed in writing that Fenwright submits the approved version.
+ * On Assured the page also records that written approval, by name, for the exact
+ * version shown (lib/portal/approval.ts).
  *
  * Gated like every portal page by middleware.ts; the draft is read from this
  * client's own snapshot only.
  */
 
-const GAP = /\[CLIENT TO CONFIRM: ([^\]]+)\]/;
 const SRP_URL = "https://www.enisa.europa.eu/topics/product-security/single-reporting-platform-srp";
 
 function isBlankOptional(f: ReportField): boolean {
@@ -65,11 +68,16 @@ export default async function ReportPage({
 
   const finding = data.findings.find((f) => f.cve === cve && (!report.product || f.product === report.product));
   const itemId = reportItemId(report);
-  const submittedAt = await getCompletion(client.slug, itemId);
+  const approvable = canApprove(client, report);
+  const [submittedAt, approvals] = await Promise.all([
+    getCompletion(client.slug, itemId),
+    approvable ? listReportApprovals(client.slug) : null,
+  ]);
+  const approval = approvalState(approvals, report);
+  const hash = draftHash(report);
   const now = new Date();
   const left = report.dueAt ? formatCountdown(report.dueAt, now) : null;
-  const gaps = report.fields.filter((f) => GAP.test(f.value));
-  const requiredGaps = gaps.filter((f) => f.requirement === "required").length;
+  const requiredGaps = countRequiredGaps(report.fields);
   const meta = [cve, finding?.component, report.product ?? finding?.product].filter(Boolean).join(" · ");
 
   return (
@@ -150,7 +158,11 @@ export default async function ReportPage({
             Submit it there, then record it at the bottom of this page.
           </li>
         </ol>
-        <p className="mt-3 text-[0.8rem] text-night-mute">We prepare the report; you submit it. If you are on Assured and have agreed that we submit for you, reply below to approve this draft and we will submit it.</p>
+        <p className="mt-3 text-[0.8rem] text-night-mute">
+          {approvable
+            ? "If we have agreed in writing that we submit for you, skip these steps: approve this draft below and we submit the version you approved. Otherwise, you submit it."
+            : "We prepare the report; you submit it."}
+        </p>
       </section>
 
       <section className={`${night.panel} mt-4 overflow-hidden`} aria-labelledby="fields-title">
@@ -222,6 +234,48 @@ export default async function ReportPage({
             ))}
           </ul>
         </details>
+      )}
+
+      {approvable && (
+        <section className={`${night.panel} mt-4 px-5 py-5 sm:px-6`} aria-labelledby="approve-title">
+          <h2 id="approve-title" className={night.h2}>
+            Your approval
+          </h2>
+          {(approval.status === "current" || approval.status === "changed") && (
+            <p className={`mt-2 text-[0.86rem] ${approval.status === "current" ? "text-signal-mint" : "text-night-dim"}`}>
+              Approved by {approval.approval.by} on {formatDateTime(approval.approval.at)}
+              <span className="ml-2 font-mono text-[0.72rem] text-night-mute">version {approval.approval.hash.slice(0, 12)}</span>
+            </p>
+          )}
+          {approval.status === "changed" && (
+            <p className="mt-2 text-[0.86rem] text-signal-amber">
+              That approval is for an earlier version. The draft has changed since, so this version is not approved.
+              {!submittedAt && " Please read it again and approve it."}
+            </p>
+          )}
+          {approval.status === "unknown" && (
+            <p className="mt-2 text-[0.86rem] text-signal-amber">
+              We could not check for an earlier approval just now. If you have already approved this version, refresh the
+              page in a moment.
+            </p>
+          )}
+          {approval.status !== "current" &&
+            !submittedAt &&
+            (requiredGaps > 0 ? (
+              <p className="mt-2 text-[0.84rem] leading-relaxed text-night-mute">
+                This draft is not finished: {requiredGaps} required {requiredGaps === 1 ? "field needs" : "fields need"} facts
+                only you have. Send them to us below. We add them, then you approve the finished version here.
+              </p>
+            ) : (
+              <>
+                <p className="mb-4 mt-2 text-[0.84rem] leading-relaxed text-night-mute">
+                  We record your name, role, the time and the exact version shown here (
+                  <span className="font-mono text-[0.72rem]">{hash.slice(0, 12)}</span>). If the draft changes, we ask you again.
+                </p>
+                <ApproveReportForm key={hash} slug={client.slug} itemId={itemId} hash={hash} />
+              </>
+            ))}
+        </section>
       )}
 
       <section className={`${night.panel} mt-4 px-5 py-5 sm:px-6`} aria-labelledby="record-title">

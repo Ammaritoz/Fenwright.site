@@ -190,6 +190,58 @@ export function getFeedbackSubmission(clientSlug: string, documentSlug: string):
   return findSignedRecord(FEEDBACK_TABLE, clientSlug, documentSlug, "RespondentName", "SubmittedAt");
 }
 
+// --- Report approvals ----------------------------------------------------------
+
+/**
+ * A client's written approval of one version of a report draft. Kept in the
+ * Agreements table beside the signed agreements: it is the same kind of
+ * evidence (who, when, from where). Document reads
+ * "Approval <report id> sha256:<hash>", where the report id names the CVE,
+ * stage and product, so no agreement lookup ever matches one.
+ */
+export type ReportApproval = { itemId: string; hash: string; by: string; at: string };
+
+const APPROVAL = /^Approval (\S+) sha256:([0-9a-f]{64})$/;
+
+/** Record an approval. Throws if it was not stored. */
+export async function logReportApproval(input: {
+  clientSlug: string;
+  businessName: string;
+  itemId: string;
+  hash: string;
+  name: string;
+  role: string;
+  ip: string;
+  userAgent: string;
+}): Promise<void> {
+  await write("report approval", AGREEMENTS_TABLE, {
+    ClientSlug: input.clientSlug,
+    BusinessName: input.businessName,
+    Document: `Approval ${input.itemId} sha256:${input.hash}`,
+    SignatoryName: `${input.name} (${input.role})`,
+    AcceptedAt: now(),
+    Ip: input.ip,
+    UserAgent: input.userAgent.slice(0, 500),
+  });
+}
+
+/** Every approval this client has given, or null when the records cannot be read. */
+export function listReportApprovals(clientSlug: string): Promise<ReportApproval[] | null> {
+  return read<ReportApproval[] | null>("approval list", null, async (base) => {
+    const rows = await base(AGREEMENTS_TABLE)
+      .select({
+        fields: ["Document", "SignatoryName", "AcceptedAt"],
+        filterByFormula: `AND(${where({ ClientSlug: clientSlug })},FIND('Approval ',{Document})=1)`,
+      })
+      .all();
+    return rows.flatMap((r) => {
+      const m = APPROVAL.exec(String(r.fields.Document ?? ""));
+      const at = String(r.fields.AcceptedAt ?? "");
+      return m && at ? [{ itemId: m[1], hash: m[2], by: displayText(r.fields.SignatoryName), at }] : [];
+    });
+  });
+}
+
 // --- Uploads -------------------------------------------------------------------
 
 export type ReceivedUpload = { at: string; bytes: number };

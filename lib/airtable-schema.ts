@@ -38,7 +38,7 @@ export const airtableExpectations: readonly TableExpectation[] = [
       "Ip",
       "UserAgent",
     ],
-    writtenBy: "logAgreementAcceptance()",
+    writtenBy: "logAgreementAcceptance() and logReportApproval()",
   },
   {
     table: FEEDBACK_TABLE,

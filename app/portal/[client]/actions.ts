@@ -18,15 +18,18 @@ import {
 import {
   getAgreementAcceptance,
   getFeedbackSubmission,
+  listReportApprovals,
   logAgreementAcceptance,
   logClientFeedback,
   logCompletion,
   logMessage,
+  logReportApproval,
   type RecheckReason,
 } from "@/lib/airtable";
 import { MAX_MESSAGE, RECHECK_REASONS, topicBelongs } from "@/lib/portal/messages";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { deriveActionItems, reportItemId, stageLabel } from "@/lib/portal/action-items";
+import { approvalState, canApprove, draftHash, requiredGaps } from "@/lib/portal/approval";
 import { rateLimit } from "@/lib/ratelimit";
 import { clientIpFromHeaders } from "@/lib/request";
 import { errMeta } from "@/lib/log";
@@ -337,6 +340,72 @@ export async function markReportSubmitted(_prev: ActionState, formData: FormData
       title: `Submitted the ${stageLabel(report.stage)} for ${report.cve}${report.product ? ` in ${report.product}` : ""}`,
       ip: clientIpFromHeaders(headers()),
     }),
+  );
+}
+
+/** One line of typed text: line breaks and runs of spaces become one space. */
+const typedLine = (missing: string) =>
+  z
+    .string({ required_error: missing })
+    .transform((s) => s.replace(/\s+/g, " ").trim())
+    .pipe(z.string().min(2, missing).max(120));
+
+const approveSchema = z.object({
+  slug: slugField,
+  itemId: itemIdField,
+  hash: z.string().regex(/^[0-9a-f]{64}$/, TRY_AGAIN),
+  name: typedLine("Type your full name."),
+  role: typedLine("Type your role."),
+  approved: z.literal("yes", { errorMap: () => ({ message: "Tick the box to approve." }) }),
+});
+
+/**
+ * Written approval of a report draft, on the plans where we may submit it.
+ *
+ * The form's hash says which version the approver was shown. It is only ever
+ * compared: what is stored is the hash of the draft in this client's own
+ * snapshot right now, so nobody can approve a text they were not looking at.
+ */
+export async function approveReport(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const parsed = approveSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? TRY_AGAIN };
+
+  const { slug, itemId, hash, name, role } = parsed.data;
+  const auth = await signedInClient(slug);
+  if (!auth.client) return { error: auth.error };
+
+  const ip = clientIpFromHeaders(headers());
+  const limit = await rateLimit("portal-approve", `${slug}:${ip}`, 20, "1 h");
+  if (!limit.success) return { error: "Too many attempts. Your approval is not recorded. Wait a little and try again, or call us." };
+
+  const dashboard = await getDashboard(slug);
+  if (!dashboard.ok) return { error: "We could not load the draft just now, so your approval is not recorded. Please try again in a moment." };
+  const report = dashboard.data.reports.find((r) => reportItemId(r) === itemId);
+  if (!report) return { error: "That draft is no longer available. Refresh the page." };
+  if (!canApprove(auth.client, report)) return { error: "This draft is not one you approve here. You submit it yourself." };
+
+  const current = draftHash(report);
+  if (hash !== current) return { error: "This draft changed, read it again. Refresh the page to see the new version." };
+  if (requiredGaps(report.fields) > 0) {
+    return { error: "This draft is still missing facts only you have. Send them to us below, then approve the finished version." };
+  }
+  if (approvalState(await listReportApprovals(slug), report).status === "current") {
+    return { error: "This version is already approved. Refresh the page to see the record." };
+  }
+
+  return save(
+    "report approval",
+    logReportApproval({
+      clientSlug: slug,
+      businessName: auth.client.business.name,
+      itemId,
+      hash: current,
+      name,
+      role,
+      ip,
+      userAgent: headers().get("user-agent") ?? "",
+    }),
+    "Your approval is not recorded: we could not save it. Please try again, or call us if the deadline is close.",
   );
 }
 

@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseDashboard } from "@/lib/portal/dashboard-schema";
 import { dashboardFixture } from "@/lib/portal/dashboard-fixture";
+import { HARDENING_NOTE, hardeningLabel } from "@/lib/portal/hardening";
 import { deriveActionItems, questionItemId, reportItemId } from "@/lib/portal/action-items";
 import { formatAgo, formatDueIn, formatHours } from "@/lib/portal/format";
 import { buildOpenChart, smoothPath } from "@/lib/portal/chart";
@@ -46,6 +47,38 @@ describe("dashboard payload validation", () => {
     const f = dashboardFixture(NOW);
     const bad = { ...f, daily: [{ date: "2027-02-10T00:00:00Z", matched: 1, open: 1 }] };
     expect(parseDashboard(bad).ok).toBe(false);
+  });
+});
+
+describe("firmware checks", () => {
+  const withHardening = (h: unknown) => {
+    const f = dashboardFixture(NOW);
+    return { ...f, products: [{ ...f.products[0], hardening: h }] };
+  };
+  const check = { key: "debug", title: "Debug access", state: "ask", detail: "d", evidence: [], checkedAt: "2027-02-10T12:00:00Z" };
+
+  it("keeps the checks, and still accepts a snapshot from before they existed", () => {
+    const r = parseDashboard(dashboardFixture(NOW));
+    expect(r.ok && r.data.products[0].hardening).toHaveLength(3);
+    const f = dashboardFixture(NOW);
+    const older = { ...f, products: f.products.map(({ hardening: _h, ...p }) => p) };
+    const o = parseDashboard(older);
+    expect(o.ok && o.data.products.every((p) => p.hardening === undefined)).toBe(true);
+  });
+
+  it("rejects an unknown check or state, too much evidence, or a time without a timezone", () => {
+    expect(parseDashboard(withHardening([check])).ok).toBe(true);
+    for (const bad of [{ key: "wifi" }, { state: "ok" }, { checkedAt: "2027-02-10T12:00:00" }, { evidence: ["1", "2", "3", "4", "5"] }]) {
+      expect(parseDashboard(withHardening([{ ...check, ...bad }])).ok).toBe(false);
+    }
+  });
+
+  it("labels each state, with OK only for updates", () => {
+    expect(hardeningLabel({ key: "passwords", state: "gap" })).toBe("Gap");
+    expect(hardeningLabel({ key: "passwords", state: "clear" })).toBe("None found");
+    expect(hardeningLabel({ key: "updates", state: "clear" })).toBe("OK");
+    expect(hardeningLabel({ key: "updates", state: "ask" })).toBe("To confirm");
+    expect(HARDENING_NOTE).toBe("An automatic check read this from the firmware's files; nobody ran the device.");
   });
 });
 

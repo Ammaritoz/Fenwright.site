@@ -3,14 +3,15 @@ import { getClient, visibleDocs } from "@/content/clients";
 import type { Client, DashboardData, InvoiceDoc } from "@/content/clients/types";
 import { documents } from "@/config/documents";
 import { getDashboard } from "@/lib/portal/dashboard";
-import { getAgreementAcceptance, listCompletions, listUploads } from "@/lib/airtable";
+import { getAgreementAcceptance, listCompletions, listReportApprovals, listUploads } from "@/lib/airtable";
 import { getMessages } from "@/lib/portal/message-data";
 import { freshReplies, threadHref, threadsByTopic, topicLabel } from "@/lib/portal/messages";
 import { clientCanPayOnline, invoiceBalance, isSettled, stripePaidAmount } from "@/lib/portal/checkout";
 import { deriveActionItems, questionItemId, reportHref, reportItemId, type ActionItem } from "@/lib/portal/action-items";
+import { approvedReportIds } from "@/lib/portal/approval";
 import { formatMoney } from "@/lib/portal/format";
 import { getBilling, type Billing } from "@/lib/portal/subscription";
-import { BILLING_INTERVALS, DEFAULT_INTERVAL, PLANS, periodPrice, type BillingInterval } from "@/config/plans";
+import { BILLING_INTERVALS, DEFAULT_INTERVAL, PLANS, approvesInPortal, periodPrice, type BillingInterval } from "@/config/plans";
 import {
   ActivityFeed,
   BillingCard,
@@ -51,12 +52,13 @@ export default async function DashboardPage({
   const now = new Date();
   const docs = visibleDocs(client).live;
   // Each of these fails soft, so one slow service never costs the whole page.
-  const [result, done, messages, uploads, billing, signed, paid] = await Promise.all([
+  const [result, done, messages, uploads, billing, approvals, signed, paid] = await Promise.all([
     getDashboard(client.slug),
     listCompletions(client.slug),
     getMessages(client.slug),
     listUploads(client.slug),
     getBilling(client, now),
+    approvesInPortal(client) ? listReportApprovals(client.slug) : null,
     Promise.all(docs.map((d) => d.payload.type === "agreement" && getAgreementAcceptance(client.slug, d.slug))),
     // What Stripe has already collected for each live invoice, looked up once and
     // shared by the attention list and the billing card, so both agree with it.
@@ -89,7 +91,7 @@ export default async function DashboardPage({
         completable: false,
       })
     ),
-    ...deriveActionItems(client, data, now, signedDocs, settledInvoices, uploads.length),
+    ...deriveActionItems(client, data, now, signedDocs, settledInvoices, uploads.length, approvedReportIds(approvals, data?.reports ?? [])),
   ];
   const plan = planBilling(client, billing, now);
 

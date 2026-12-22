@@ -35,6 +35,18 @@ const dashboardSchema = z.object({
       components: count,
       lastScanned: isoTs,
       monitoredSince: isoTs.optional(),
+      hardening: z
+        .array(
+          z.object({
+            key: z.enum(["passwords", "debug", "updates"]),
+            title: z.string(),
+            state: z.enum(["gap", "clear", "ask"]),
+            detail: z.string(),
+            evidence: z.array(z.string()).max(4),
+            checkedAt: isoTs,
+          })
+        )
+        .optional(),
     })
   ),
   totals: z.object({

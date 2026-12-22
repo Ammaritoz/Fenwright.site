@@ -14,14 +14,17 @@ export function Thread({
   thread,
   allowRecheck,
   title = "Questions and rechecks",
+  hint: ownHint,
 }: {
   slug: string;
   topic: string;
   thread: ThreadData | undefined;
   allowRecheck: boolean;
   title?: string;
+  /** Replaces the reply times where they would mislead. */
+  hint?: string;
 }) {
-  const hint = `We reply within ${REPLY_TIMES.messageBusinessDays} business day${allowRecheck ? `, rechecks within ${REPLY_TIMES.recheckBusinessDays}` : ""}.`;
+  const hint = ownHint ?? `We reply within ${REPLY_TIMES.messageBusinessDays} business day${allowRecheck ? `, rechecks within ${REPLY_TIMES.recheckBusinessDays}` : ""}.`;
   return (
     <div className="space-y-3">
       <p className={night.label}>{title}</p>

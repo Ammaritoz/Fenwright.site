@@ -446,7 +446,12 @@ export type DashboardData = {
    * order (label as on the Single Reporting Platform); older drafts have none.
    */
   reports: {
+    /** The CVE, or our reference for a case: "VULN-..." or "INC-...". */
     cve: string;
+    /** Set for a case the client told us about: an attack on an unlisted hole, or a severe incident. */
+    kind?: "attack" | "incident";
+    /** The case's name. */
+    title?: string;
     product?: string;
     stage: string;
     createdAt: string | null;

@@ -4,7 +4,7 @@ import { getClient } from "@/content/clients";
 import type { ReportField } from "@/content/clients/types";
 import { getDashboard } from "@/lib/portal/dashboard";
 import { getCompletion, listReportApprovals } from "@/lib/airtable";
-import { REPORT_STAGES, REPORT_STAGE_TITLES, productKey, reportHref, reportItemId } from "@/lib/portal/action-items";
+import { REPORT_STAGES, productKey, reportHref, reportItemId, stageTitle } from "@/lib/portal/action-items";
 import { approvalState, canApprove, draftHash } from "@/lib/portal/approval";
 import { GAP, needsExploitEvidence, requiredGaps as countRequiredGaps } from "@/lib/portal/draft-gaps";
 import { formatCountdown, formatDateTime } from "@/lib/portal/format";
@@ -79,13 +79,14 @@ export default async function ReportPage({
   const now = new Date();
   const left = report.dueAt ? formatCountdown(report.dueAt, now) : null;
   const requiredGaps = countRequiredGaps(report.fields);
-  const meta = [cve, finding?.component, report.product ?? finding?.product].filter(Boolean).join(" · ");
+  const incident = report.kind === "incident";
+  const meta = [cve, report.title, finding?.component, report.product ?? finding?.product].filter(Boolean).join(" · ");
 
   return (
     <div className="mx-auto max-w-[52rem]">
       <header className="mb-6">
         <p className="font-mono text-[0.75rem] text-night-mute">{meta}</p>
-        <h1 className={`${night.h1} mt-3`}>{REPORT_STAGE_TITLES[stage] ?? stage}</h1>
+        <h1 className={`${night.h1} mt-3`}>{stageTitle(stage, report.kind)}</h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-[0.84rem]">
           {submittedAt ? (
             <span className="inline-flex items-center gap-2 text-signal-mint">
@@ -102,7 +103,7 @@ export default async function ReportPage({
               <span className="text-night-mute">· due {formatDateTime(report.dueAt)}</span>
             </span>
           ) : (
-            <span className="text-night-dim">Due 14 days after a fix or mitigation is available</span>
+            <span className="text-night-dim">{incident ? "Due one month after you submit the incident notification" : "Due 14 days after a fix or mitigation is available"}</span>
           )}
           {report.awareAt && <span className="font-mono text-[0.75rem] text-night-mute">aware {formatDateTime(report.awareAt)}</span>}
         </div>
@@ -113,7 +114,7 @@ export default async function ReportPage({
         {REPORT_STAGES.map((s) => {
           const r = data.reports.find((x) => x.cve === cve && x.stage === s && x.product === report.product);
           const current = s === stage;
-          const label = REPORT_STAGE_TITLES[s];
+          const label = stageTitle(s, report.kind);
           const cls = `block rounded-lg border px-3 py-2.5 text-[0.8rem] ${
             current ? "border-night-edge bg-night-raised text-night-text" : "border-night-line text-night-dim hover:text-night-text"
           }`;
@@ -130,7 +131,7 @@ export default async function ReportPage({
         })}
       </nav>
 
-      {!submittedAt && needsExploitEvidence(report.fields) && (
+      {!submittedAt && needsExploitEvidence(report) && (
         <section className="mb-4 rounded-xl border border-signal-amber/40 bg-signal-amber/[0.07] px-5 py-5 sm:px-6" aria-labelledby="need-title">
           <h2 id="need-title" className="font-ui text-[0.9rem] font-medium text-signal-amber">
             Check first: do you need to send this?
@@ -167,8 +168,8 @@ export default async function ReportPage({
           <li>
             <span className="mr-2 font-mono text-night-mute">2</span>
             {stage === "early_warning"
-              ? "Start a new notification for an actively exploited vulnerability."
-              : "Open the notification you started for this vulnerability; earlier fields carry forward."}
+              ? `Start a new notification for ${incident ? "a severe incident" : "an actively exploited vulnerability"}.`
+              : `Open the notification you started for this ${incident ? "incident" : "vulnerability"}; earlier fields carry forward.`}
           </li>
           <li>
             <span className="mr-2 font-mono text-night-mute">3</span>

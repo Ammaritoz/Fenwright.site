@@ -24,11 +24,15 @@ import {
   logCompletion,
   logMessage,
   logReportApproval,
+  listMessages,
+  queueClientEmail,
   type RecheckReason,
 } from "@/lib/airtable";
 import { MAX_MESSAGE, RECHECK_REASONS, topicBelongs } from "@/lib/portal/messages";
 import { getDashboard } from "@/lib/portal/dashboard";
-import { deriveActionItems, reportItemId, stageLabel } from "@/lib/portal/action-items";
+import { attackMessage, attackSchema, attackSms, attackTopic, emergencyPhone, isAttackTopic, noticedTime, onCallPhones, reachUs, utc } from "@/lib/portal/attack-report";
+import { sendSms, smsConfigured } from "@/lib/sms";
+import { deriveActionItems, reportItemId, reportName } from "@/lib/portal/action-items";
 import { approvalState, canApprove, draftHash } from "@/lib/portal/approval";
 import { requiredGaps } from "@/lib/portal/draft-gaps";
 import { rateLimit } from "@/lib/ratelimit";
@@ -338,7 +342,7 @@ export async function markReportSubmitted(_prev: ActionState, formData: FormData
       clientSlug: slug,
       itemId,
       kind: "report",
-      title: `Submitted the ${stageLabel(report.stage)} for ${report.cve}${report.product ? ` in ${report.product}` : ""}`,
+      title: `Submitted ${reportName(report)}`,
       ip: clientIpFromHeaders(headers()),
     }),
   );
@@ -503,14 +507,98 @@ export async function postMessage(_prev: ActionState, formData: FormData): Promi
   const limit = await rateLimit("portal-message", `${slug}:${ip}`, 20, "1 h");
   if (!limit.success) return { error: "That is a lot of messages in a short time. Please wait a little, or book a call." };
 
-  const dashboard = await getDashboard(slug);
-  if (!dashboard.ok || !topicBelongs(dashboard.data, topic)) {
-    return { error: "That item is no longer available. Refresh the page." };
-  }
+  // Null: we could not look, which is not the same as no such report.
+  const belongs = isAttackTopic(topic)
+    ? await listMessages(slug).then((all) => all.some((m) => m.topic === topic), () => null)
+    : await getDashboard(slug).then((d) => d.ok && topicBelongs(d.data, topic));
+  if (belongs === null) return { error: "We could not send that just now. Please try again in a moment." };
+  if (!belongs) return { error: "That item is no longer available. Refresh the page." };
 
   return save(
     "message save",
     logMessage({ clientSlug: slug, topic, body, recheck, ip, clientEmail: auth.client.business.contact.email }),
     "We could not send that just now. Please try again in a moment.",
   );
+}
+
+// --- A possible attack ------------------------------------------------------------------
+
+export type AttackState = {
+  error?: string;
+  ok?: boolean;
+  /** When we received it, in UTC. */
+  at?: string;
+  phone?: string;
+  /** The details are on record. */
+  saved?: boolean;
+  /** At least one person on call was texted. */
+  texted?: boolean;
+};
+
+/** Airtable has no time limit of its own, and nobody under attack should watch a spinner. */
+const SAVE_LIMIT_MS = 8000;
+function inTime<T>(work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("timed out")), SAVE_LIMIT_MS);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * "I think we've been attacked." Saves the report and texts whoever is on call
+ * at the same time, so neither waits for the other or fails because of it. The
+ * client is told exactly which of the two worked: believing that someone is on
+ * the way when nobody is would cost them the 24 hours.
+ */
+export async function reportAttack(_prev: AttackState, formData: FormData): Promise<AttackState> {
+  const parsed = attackSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? TRY_AGAIN };
+  const input = parsed.data;
+  const { slug } = input;
+  const auth = await signedInClient(slug);
+  // Signed out: no on-call number here, because this caller has not shown they are a client.
+  if (!auth.client) return { error: `${auth.error} If it can't wait, ${reachUs(null)}.` };
+  const reach = reachUs(emergencyPhone());
+
+  const now = new Date();
+  const noticed = noticedTime(input, now);
+  if (noticed.error) return { error: noticed.error };
+
+  // Enough for someone who keeps adding to what they said. Past that it is a stuck button or a script.
+  const ip = clientIpFromHeaders(headers());
+  const limit = await rateLimit("portal-attack", `${slug}:${ip}`, 10, "1 h").catch(() => ({ success: true }));
+  if (!limit.success) return { error: `You have sent several reports in the last hour, so this one was not sent. Please ${reach} now.` };
+
+  const topic = attackTopic(now, crypto.randomUUID().slice(0, 6));
+  const body = attackMessage(input, noticed.text, now);
+  const email = auth.client.business.contact.email;
+  const phones = smsConfigured() ? onCallPhones() : [];
+  if (phones.length === 0) console.error("[fenwright] attack report: no on-call number or Telnyx is not set up");
+
+  const [saved, ...texts] = await Promise.allSettled([
+    inTime(logMessage({ clientSlug: slug, topic, body, recheck: null, ip, clientEmail: email })),
+    ...phones.map((p) => sendSms(p, attackSms(auth.client.business.name, input, noticed.text))),
+  ]);
+  const texted = texts.some((t) => t.status === "fulfilled");
+  if (saved.status === "rejected") console.error("[fenwright] attack report save failed:", errMeta(saved.reason));
+  for (const t of texts) if (t.status === "rejected") console.error("[fenwright] attack report text failed:", errMeta(t.reason));
+  if (saved.status === "rejected" && !texted) {
+    return { error: `Your report did not reach us. Please ${reach} now. What you wrote is still here, so you can also try again.` };
+  }
+
+  // Their own dated copy. It is a courtesy: the report stands without it.
+  if (email && saved.status === "fulfilled") {
+    await inTime(queueClientEmail({
+      to: email,
+      subject: "We received your report of a possible attack",
+      body:
+        `Hello ${auth.client.business.contact.name},\n\nWe received this through your portal at ${utc(now)}.` +
+        `${texted ? " The person on call has been texted and will phone you." : ` Our text to the person on call failed, so please ${reach}.`}` +
+        `\n\n${body}\n\nFenwright\n`,
+      clientSlug: slug,
+      key: `${slug}:${topic}`,
+    })).catch((err) => console.error("[fenwright] attack report receipt failed:", errMeta(err)));
+  }
+  return { ok: true, at: utc(now), phone: input.phone, saved: saved.status === "fulfilled", texted };
 }

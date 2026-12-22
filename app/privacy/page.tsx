@@ -184,7 +184,7 @@ export default function PrivacyPage() {
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Neon</td>
-                      <td className="py-3 pr-4">Stores the findings, report drafts and activity shown in the client portal</td>
+                      <td className="py-3 pr-4">Stores the findings, report drafts, activity and downloads shown in the client portal</td>
                       <td className="py-3">European Union (Germany).</td>
                     </tr>
                     <tr>
@@ -214,7 +214,7 @@ export default function PrivacyPage() {
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Telnyx</td>
-                      <td className="py-3 pr-4">Sends text alerts to our own staff, for example when files arrive. A text can name your company, a product and a vulnerability</td>
+                      <td className="py-3 pr-4">Sends text alerts to our own staff, and to the contacts a client names. A text can name your company, a product and a vulnerability, and the person and phone number to call back when a client reports an attack</td>
                       <td className="py-3">United States. Data Processing Addendum with Standard Contractual Clauses.</td>
                     </tr>
                     <tr>

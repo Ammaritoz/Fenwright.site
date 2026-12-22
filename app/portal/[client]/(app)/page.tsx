@@ -160,13 +160,17 @@ function nextDeadline(data: DashboardData, items: ActionItem[], now: Date, slug:
     const f = data.findings.find((x) => x.cve === r.cve && (!r.product || x.product === r.product));
     return {
       cve: r.cve,
+      kind: r.kind,
+      title: r.title,
+      // A case, or a draft whose finding has since closed, has no finding to open.
+      hasFinding: Boolean(f),
       stage: r.stage,
       dueAt: r.dueAt!,
       itemId,
       component: f?.component,
       product: r.product ?? f?.product,
       exploited: Boolean(f?.exploited),
-      needsEvidence: needsExploitEvidence(r.fields),
+      needsEvidence: needsExploitEvidence(r),
       gaps: requiredGaps(r.fields),
       draftHref: r.fields?.length ? reportHref(slug, r) : null,
     };

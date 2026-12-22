@@ -236,12 +236,12 @@ describe("completable items and stable ids", () => {
     const data = dashboardFixture(NOW);
     const report = () => deriveActionItems(clientWith({}), data, NOW).find((i) => i.kind === "report")!;
     const fields = data.reports[0].fields!;
-    expect(needsExploitEvidence(fields)).toBe(true);
+    expect(needsExploitEvidence({ fields })).toBe(true);
     expect(report().title).toMatch(/^Check if you need to send/);
     expect(report().detail).toMatch(/alone does not make a report mandatory/);
     const summary = fields.find((f) => f.label === "Summary")!;
     summary.value = summary.value.replace(/\[CLIENT TO CONFIRM: [^\]]+\]/, "Seen on two sites");
-    expect(needsExploitEvidence(fields)).toBe(false);
+    expect(needsExploitEvidence({ fields })).toBe(false);
     expect(requiredGaps(fields)).toBe(1);
     expect(report().detail).toMatch(/one fact only you have/);
     fields.find((f) => f.label.startsWith("Member States"))!.value = "Ireland";
@@ -283,7 +283,7 @@ describe("dashboard formatting", () => {
 
 describe("portal routes", () => {
   it("has no document slug that a static portal page would shadow", () => {
-    const reserved = new Set(["documents", "findings", "unlock", "upload"]);
+    const reserved = new Set(["call", "documents", "files", "findings", "report-attack", "reports", "unlock", "upload"]);
     for (const slug of allClientSlugs()) {
       for (const doc of getClient(slug)!.docs) expect(reserved.has(doc.slug)).toBe(false);
     }

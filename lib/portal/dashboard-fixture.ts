@@ -261,3 +261,16 @@ function fixtureDaily(now: Date): { date: string; matched: number; open: number 
     return { date, matched, open: [2, 4, 3, 2, 5, 3, 2, 1, 1, 3, 2][i % 11] };
   });
 }
+
+/** Sample downloads for the Documents page, in development and tests only. */
+export function filesFixture(now: Date = new Date()) {
+  const updatedAt = new Date(now.getTime() - 3_600_000).toISOString();
+  const file = (name: string, title: string, kind: string, text: string) => ({ name, title, kind, text, updatedAt });
+  return [
+    file("answers-qa-20261222-3f9a.xlsx", "Questionnaire answers: Example customer", "answers", "sample"),
+    file("decision-log.csv", "Decision log", "log", "Time (UTC),What happened\n2026-12-01T10:00:00+00:00,Assessment drafted\n"),
+    file("decisions.csv", "Decisions and reasons", "log", "CVE,Decision\nCVE-2026-20871,Not affected\n"),
+    file("lc-gw_building_gateway_1.9.cdx.json", "Ingredients list, LC-GW building gateway 1.9 (CycloneDX)", "sbom", '{"bomFormat":"CycloneDX"}'),
+    file("lc-gw_building_gateway_1.9.spdx.json", "Ingredients list, LC-GW building gateway 1.9 (SPDX)", "sbom", '{"spdxVersion":"SPDX-2.3"}'),
+  ];
+}

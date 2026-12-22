@@ -1,12 +1,14 @@
 import type { DashboardData } from "@/content/clients/types";
 import type { MessageRow, RecheckReason } from "@/lib/airtable";
+import { isAttackTopic } from "@/lib/portal/attack-report";
 import { reportItemId } from "@/lib/portal/action-items";
 
 /**
  * Portal message threads, one per finding or report draft.
  *
  * A thread's topic is the finding's CVE id, or the draft's id for a draft:
- * "report:<cve>:<stage>:<product>" (reportItemId). Clients write from the portal; Fenwright replies by adding a row in
+ * "report:<cve>:<stage>:<product>" (reportItemId), or "attack:<time>-<random>"
+ * for a possible attack the client reported (attack-report.ts). Clients write from the portal; Fenwright replies by adding a row in
  * the Airtable Messages table with the same topic. A recheck is a client
  * message with a reason; it is closed by a Fenwright reply that sets Outcome.
  *
@@ -78,6 +80,7 @@ export function freshReplies(threads: Map<string, Thread>, now: Date): Thread[] 
 
 /** Where a thread lives in the portal. */
 export function threadHref(slug: string, topic: string): string {
+  if (isAttackTopic(topic)) return `/portal/${slug}/report-attack#${topic}`;
   if (topic.startsWith("report:")) {
     const [, cve, stage, product] = topic.split(":");
     return `/portal/${slug}/reports/${cve}/${stage}${product ? `?product=${encodeURIComponent(product)}` : ""}#thread`;
@@ -86,6 +89,7 @@ export function threadHref(slug: string, topic: string): string {
 }
 
 export function topicLabel(topic: string): string {
+  if (isAttackTopic(topic)) return "The attack you reported";
   if (topic.startsWith("report:")) {
     const [, cve, stage, product] = topic.split(":");
     return `${cve} ${stage.replace(/_/g, " ")} draft${product ? `, ${product}` : ""}`;

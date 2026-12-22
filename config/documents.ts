@@ -31,9 +31,13 @@ export const documents = {
   subProcessors: [
     { name: "Anthropic", purpose: "Helping analyse advisories against component lists, and drafting reports", location: "United States" },
     { name: "Vercel", purpose: "Hosting this portal and our reporting tools", location: "European Union" },
+    { name: "Cloudflare", purpose: "Storing firmware uploads and database backups, which are encrypted before they reach it", location: "European Union" },
+    { name: "Neon", purpose: "Storing the findings, report drafts and activity shown in this portal", location: "European Union" },
     { name: "Airtable", purpose: "Storing client contacts and the decision log", location: "United States" },
     { name: "Zoho Mail", purpose: "Email", location: "European Union" },
     { name: "Cal.com", purpose: "Booking and calendar scheduling", location: "United States" },
+    { name: "Stripe", purpose: "Taking online payments and issuing invoices", location: "European Union and United States" },
+    { name: "Upstash", purpose: "Limiting repeated sign-in attempts, using your IP address", location: "European Union" },
   ],
 
   agreement: {

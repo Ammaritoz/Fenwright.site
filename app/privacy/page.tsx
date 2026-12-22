@@ -120,8 +120,8 @@ export default function PrivacyPage() {
               <ul className="mt-4 list-disc space-y-2 pl-5 text-[0.98rem] leading-relaxed text-stone-600">
                 <li>Files are stored encrypted and used only to produce your report or run your service.</li>
                 <li>
-                  For a first look, the files are deleted once the scan is
-                  done. We keep the report and the list of components found,
+                  For a first look, the files are deleted within seven days of
+                  your report being made. We keep the report and the list of components found,
                   so we can talk it through with you, unless you ask us to
                   delete those too.
                 </li>
@@ -129,6 +129,12 @@ export default function PrivacyPage() {
                   For clients, we keep files and decision records for as long
                   as the service runs, then return or delete them as the
                   contract says.
+                </li>
+                <li>
+                  We back up our database, which holds component lists and
+                  decision records but not your files, every day. Backups are
+                  encrypted and deleted after 30 days, so records we delete are
+                  gone from the backups 30 days later.
                 </li>
               </ul>
               <P>
@@ -172,6 +178,16 @@ export default function PrivacyPage() {
                       <td className="py-3">United States, with EU regions. Data Processing Addendum with Standard Contractual Clauses.</td>
                     </tr>
                     <tr>
+                      <td className="py-3 pr-4 font-medium text-ink">Cloudflare</td>
+                      <td className="py-3 pr-4">Stores the product files companies upload to us, and backups of our database</td>
+                      <td className="py-3">European Union. Files are encrypted before they reach Cloudflare, and only we hold the key.</td>
+                    </tr>
+                    <tr>
+                      <td className="py-3 pr-4 font-medium text-ink">Neon</td>
+                      <td className="py-3 pr-4">Stores the findings, report drafts and activity shown in the client portal</td>
+                      <td className="py-3">European Union (Germany).</td>
+                    </tr>
+                    <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Airtable</td>
                       <td className="py-3 pr-4">Stores business contacts and call notes</td>
                       <td className="py-3">United States by default. Data Processing Agreement with Standard Contractual Clauses.</td>
@@ -187,6 +203,21 @@ export default function PrivacyPage() {
                       <td className="py-3">United States. Data Processing Agreement with Standard Contractual Clauses.</td>
                     </tr>
                     <tr>
+                      <td className="py-3 pr-4 font-medium text-ink">Stripe</td>
+                      <td className="py-3 pr-4">Takes online payments from clients and issues invoices</td>
+                      <td className="py-3">European Union and United States. Transfers are covered by the EU-US Data Privacy Framework, with Standard Contractual Clauses as a fallback.</td>
+                    </tr>
+                    <tr>
+                      <td className="py-3 pr-4 font-medium text-ink">Upstash</td>
+                      <td className="py-3 pr-4">Keeps our unsubscribe list, and uses IP addresses to limit repeated requests to this website</td>
+                      <td className="py-3">European Union (Ireland).</td>
+                    </tr>
+                    <tr>
+                      <td className="py-3 pr-4 font-medium text-ink">Google Analytics</td>
+                      <td className="py-3 pr-4">Shows us how the website is used, only if you accept cookies</td>
+                      <td className="py-3">United States.</td>
+                    </tr>
+                    <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Base44</td>
                       <td className="py-3 pr-4">Hosted our former quote forms; that data is being deleted</td>
                       <td className="py-3">United States. Data Processing Agreement with Standard Contractual Clauses.</td>
@@ -199,8 +230,9 @@ export default function PrivacyPage() {
               <P>
                 Some providers process data in the United States. Where they do,
                 the transfer is protected by the European Commission&rsquo;s
-                Standard Contractual Clauses (and, for UK data, the UK
-                International Data Transfer Addendum), which require them to
+                Standard Contractual Clauses or the EU-US Data Privacy
+                Framework (and, for UK data, the UK
+                International Data Transfer Addendum or the UK extension to that framework), which require them to
                 protect your data to a standard equivalent to that in the EEA.
               </P>
 

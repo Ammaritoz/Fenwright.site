@@ -306,6 +306,6 @@ export const site = {
     contactEmail: "contact@fenwright.ie",
     // How long leads are kept in Airtable before deletion.
     dataRetention: "12 months",
-    privacyLastUpdated: "17 November 2026",
+    privacyLastUpdated: "22 December 2026",
   },
 } as const;

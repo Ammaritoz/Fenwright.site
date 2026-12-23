@@ -3,14 +3,14 @@ import { NextRequest } from "next/server";
 
 /** Downloads and the alert email endpoint: who can reach them, and what they do when something is down. */
 
-const { transaction, queueClientEmail } = vi.hoisted(() => ({
+const { transaction, sendPortalEmail } = vi.hoisted(() => ({
   transaction: vi.fn(async (..._a: any[]) => [[], []] as any[]),
-  queueClientEmail: vi.fn(async (..._a: any[]) => true),
+  sendPortalEmail: vi.fn(async (..._a: any[]) => true),
 }));
 vi.mock("@neondatabase/serverless", () => ({
   neon: () => Object.assign((s: TemplateStringsArray, ...v: unknown[]) => ({ text: s.join("?"), v }), { transaction }),
 }));
-vi.mock("@/lib/airtable", () => ({ queueClientEmail }));
+vi.mock("@/lib/portal/outbox", () => ({ sendPortalEmail }));
 
 import { GET } from "@/app/portal/[client]/files/[name]/route";
 import { POST } from "@/app/api/alerts/email/route";
@@ -32,8 +32,8 @@ beforeEach(() => {
   vi.stubEnv("ALERT_EMAIL_TOKEN", "t".repeat(64));
   vi.spyOn(console, "error").mockImplementation(() => {});
   transaction.mockReset();
-  queueClientEmail.mockReset();
-  queueClientEmail.mockResolvedValue(true);
+  sendPortalEmail.mockReset();
+  sendPortalEmail.mockResolvedValue(true);
 });
 
 describe("downloading a file", () => {
@@ -98,24 +98,24 @@ describe("POST /api/alerts/email", () => {
 
   it("queues one email for a known client", async () => {
     expect((await post(good)).status).toBe(200);
-    expect(queueClientEmail).toHaveBeenCalledWith({ to: good.to, subject: good.subject, body: "Hello", clientSlug: SLUG, key: good.key });
+    expect(sendPortalEmail).toHaveBeenCalledWith({ to: good.to, subject: good.subject, body: "Hello", clientSlug: SLUG, key: good.key });
   });
   it("refuses a wrong, missing or unset token", async () => {
     expect((await post(good, "wrong")).status).toBe(401);
     expect((await post(good, null)).status).toBe(401);
     vi.stubEnv("ALERT_EMAIL_TOKEN", "");
     expect((await post(good, "")).status).toBe(401);
-    expect(queueClientEmail).not.toHaveBeenCalled();
+    expect(sendPortalEmail).not.toHaveBeenCalled();
   });
   it.each([[{ to: "nope" }, 400], [{ subject: "a\nBcc: x@y.z" }, 400], [{ key: "alert:other:1" }, 400], [{ body: "" }, 400], [{ slug: "nobody", key: "alert:nobody:1" }, 404]])(
     "refuses %o",
     async (over, status) => {
       expect((await post({ ...good, ...over })).status).toBe(status);
-      expect(queueClientEmail).not.toHaveBeenCalled();
+      expect(sendPortalEmail).not.toHaveBeenCalled();
     },
   );
   it("reports a failure so the pipeline tries again, without the address", async () => {
-    queueClientEmail.mockRejectedValue(new Error("x"));
+    sendPortalEmail.mockRejectedValue(new Error("x"));
     const res = await post(good);
     expect(res.status).toBe(502);
     expect(JSON.stringify(await res.json())).not.toContain("aoife");

@@ -1,20 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getClient } from "@/content/clients";
-import { queueClientEmail } from "@/lib/airtable";
 import { bearerOk } from "@/lib/portal/billing-jobs";
+import { sendPortalEmail } from "@/lib/portal/outbox";
 import { errMeta } from "@/lib/log";
 
 /**
  * Vulnerability alerts to a client's own contacts, sent by fenwright-watch
- * (clientalerts.py). Each becomes one Outbox row, which the Airtable
- * automation emails with a copy to us, like every other client email.
+ * (clientalerts.py), with a copy to us. 200 means the email service took it, so
+ * the pipeline may record it as sent.
  *
  * Bearer ALERT_EMAIL_TOKEN. The caller names the client and writes the text;
  * the key makes a retry harmless.
  */
 export const dynamic = "force-dynamic";
-export const maxDuration = 15;
+export const maxDuration = 30;
 
 const body = z
   .object({
@@ -36,10 +36,10 @@ export async function POST(req: NextRequest) {
   if (!getClient(slug)) return NextResponse.json({ error: "unknown client" }, { status: 404 });
 
   try {
-    const queued = await queueClientEmail({ to, subject, body: text, clientSlug: slug, key });
-    return NextResponse.json({ ok: true, queued });
+    const sent = await sendPortalEmail({ to, subject, body: text, clientSlug: slug, key });
+    return NextResponse.json({ ok: true, sent });
   } catch (err) {
-    console.error("[fenwright] alert email not queued:", errMeta(err));
-    return NextResponse.json({ error: "not queued" }, { status: 502 });
+    console.error("[fenwright] alert email not sent:", errMeta(err));
+    return NextResponse.json({ error: "not sent" }, { status: 502 });
   }
 }

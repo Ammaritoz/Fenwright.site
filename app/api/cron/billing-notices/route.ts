@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { bearerOk, sendNotices } from "@/lib/portal/billing-jobs";
+import { sweepEmails } from "@/lib/portal/outbox";
 
 /**
  * Daily (vercel.json): the written warning 7 days before monitoring pauses, and
- * the notice on the day it pauses (Services Agreement 4.5). Vercel Cron sends
+ * the notice on the day it pauses (Services Agreement 4.5). Then any portal
+ * email that has not gone yet: a backstop for the pipeline. Vercel Cron sends
  * Authorization: Bearer CRON_SECRET.
  */
 export const dynamic = "force-dynamic";
@@ -15,5 +17,7 @@ export async function GET(req: NextRequest) {
   }
   const result = await sendNotices();
   console.log("[fenwright] billing notices:", JSON.stringify(result));
-  return NextResponse.json({ ok: true, result });
+  const emails = await sweepEmails().catch((err) => ({ error: err instanceof Error ? err.message : "error" }));
+  if ("error" in emails || emails.failed) console.error("[fenwright] portal emails not sent:", JSON.stringify(emails));
+  return NextResponse.json({ ok: true, result, emails });
 }

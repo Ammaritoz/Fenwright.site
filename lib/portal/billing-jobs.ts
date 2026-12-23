@@ -2,9 +2,9 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { allClientSlugs, getClient } from "@/content/clients";
 import type { Client } from "@/content/clients/types";
-import { queueClientEmail } from "@/lib/airtable";
 import { formatMoney } from "@/lib/portal/format";
 import { paymentStatus, type PaymentStatus } from "@/lib/portal/subscription";
+import { sendPortalEmail } from "@/lib/portal/outbox";
 import { returnBaseUrl } from "@/lib/portal/checkout";
 
 /**
@@ -15,7 +15,7 @@ import { returnBaseUrl } from "@/lib/portal/checkout";
  *  - sendNotices(): the daily job. Seven days before the pause it emails the
  *    client's contact a written warning with the date and a pay link; on the
  *    pause date it emails that monitoring has paused. Each notice goes once
- *    (keyed on the invoice), through the Airtable Outbox, with a copy to us.
+ *    (keyed on the invoice), through the outbox (outbox.ts), with a copy to us.
  */
 
 /** Constant-time check of an `Authorization: Bearer <secret>` header against an env var. */
@@ -96,8 +96,8 @@ export async function sendNotices(now = new Date()): Promise<Record<string, stri
       continue;
     }
     try {
-      const sent = await queueClientEmail({ to, subject: notice.subject, body: notice.body, clientSlug: client.slug, key: notice.key });
-      out[client.slug] = `${st.state}: ${sent ? "notice queued" : "notice already sent"}`;
+      const sent = await sendPortalEmail({ to, subject: notice.subject, body: notice.body, clientSlug: client.slug, key: notice.key });
+      out[client.slug] = `${st.state}: ${sent ? "notice sent" : "notice already sent"}`;
     } catch (err) {
       out[client.slug] = `${st.state}: notice failed (${err instanceof Error ? err.message.slice(0, 120) : "error"})`;
     }

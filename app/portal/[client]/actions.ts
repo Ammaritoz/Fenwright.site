@@ -25,7 +25,6 @@ import {
   logMessage,
   logReportApproval,
   listMessages,
-  queueClientEmail,
   type RecheckReason,
 } from "@/lib/airtable";
 import { MAX_MESSAGE, RECHECK_REASONS, topicBelongs } from "@/lib/portal/messages";
@@ -35,6 +34,8 @@ import { sendSms, smsConfigured } from "@/lib/sms";
 import { deriveActionItems, reportItemId, reportName } from "@/lib/portal/action-items";
 import { approvalState, canApprove, draftHash } from "@/lib/portal/approval";
 import { requiredGaps } from "@/lib/portal/draft-gaps";
+import { messageEmail, sendPortalEmail } from "@/lib/portal/outbox";
+import { inTime } from "@/lib/in-time";
 import { rateLimit } from "@/lib/ratelimit";
 import { clientIpFromHeaders } from "@/lib/request";
 import { errMeta } from "@/lib/log";
@@ -85,6 +86,18 @@ async function save(what: string, write: Promise<void>, error = NOT_SAVED): Prom
     console.error(`[fenwright] ${what} failed:`, err instanceof Error ? err.message : errMeta(err));
     return { error };
   }
+}
+
+/** A message is saved by now, so the client waits only briefly for our copy. */
+const NOTICE_LIMIT_MS = 5000;
+
+/** Email ourselves that a client wrote. Never fails the client's own action: the sweep sends it later. */
+async function tellUs(id: string, clientSlug: string, topic: string, recheck: RecheckReason | null = null): Promise<void> {
+  const mail = id && messageEmail({ id, clientSlug, topic, author: "Client", recheck });
+  if (!mail) return;
+  await inTime(sendPortalEmail(mail), NOTICE_LIMIT_MS).catch((err) =>
+    console.error("[fenwright] message notice failed:", errMeta(err)),
+  );
 }
 
 // --- Unlock --------------------------------------------------------------------
@@ -462,6 +475,7 @@ export async function answerQuestion(_prev: ActionState, formData: FormData): Pr
 
   // Prefer a finding the client can open, so they see their answer in its thread.
   const topic = item.cves.find((cve) => topicBelongs(data, cve)) ?? item.cves[0];
+  let id = "";
   const sent = await save(
     "answer save",
     logMessage({
@@ -471,16 +485,20 @@ export async function answerQuestion(_prev: ActionState, formData: FormData): Pr
       recheck: null,
       ip,
       clientEmail: auth.client.business.contact.email,
-    }),
+    }).then((saved) => void (id = saved)),
     "We could not send that just now. Please try again in a moment.",
   );
   if (!sent.ok) return sent;
 
-  return save(
-    "completion save",
-    logCompletion({ clientSlug: slug, itemId: item.id, kind: item.kind, title: item.title, ip }),
-    "We have your answer, but could not take the question off this list. There is no need to send it again.",
-  );
+  const [done] = await Promise.all([
+    save(
+      "completion save",
+      logCompletion({ clientSlug: slug, itemId: item.id, kind: item.kind, title: item.title, ip }),
+      "We have your answer, but could not take the question off this list. There is no need to send it again.",
+    ),
+    tellUs(id, slug, topic),
+  ]);
+  return done;
 }
 
 /**
@@ -514,11 +532,14 @@ export async function postMessage(_prev: ActionState, formData: FormData): Promi
   if (belongs === null) return { error: "We could not send that just now. Please try again in a moment." };
   if (!belongs) return { error: "That item is no longer available. Refresh the page." };
 
-  return save(
+  let id = "";
+  const sent = await save(
     "message save",
-    logMessage({ clientSlug: slug, topic, body, recheck, ip, clientEmail: auth.client.business.contact.email }),
+    logMessage({ clientSlug: slug, topic, body, recheck, ip, clientEmail: auth.client.business.contact.email }).then((saved) => void (id = saved)),
     "We could not send that just now. Please try again in a moment.",
   );
+  if (sent.ok) await tellUs(id, slug, topic, recheck);
+  return sent;
 }
 
 // --- A possible attack ------------------------------------------------------------------
@@ -537,13 +558,6 @@ export type AttackState = {
 
 /** Airtable has no time limit of its own, and nobody under attack should watch a spinner. */
 const SAVE_LIMIT_MS = 8000;
-function inTime<T>(work: Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout>;
-  const late = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("timed out")), SAVE_LIMIT_MS);
-  });
-  return Promise.race([work, late]).finally(() => clearTimeout(timer));
-}
 
 /**
  * "I think we've been attacked." Saves the report and texts whoever is on call
@@ -577,7 +591,7 @@ export async function reportAttack(_prev: AttackState, formData: FormData): Prom
   if (phones.length === 0) console.error("[fenwright] attack report: no on-call number or Telnyx is not set up");
 
   const [saved, ...texts] = await Promise.allSettled([
-    inTime(logMessage({ clientSlug: slug, topic, body, recheck: null, ip, clientEmail: email })),
+    inTime(logMessage({ clientSlug: slug, topic, body, recheck: null, ip, clientEmail: email }), SAVE_LIMIT_MS),
     ...phones.map((p) => sendSms(p, attackSms(auth.client.business.name, input, noticed.text))),
   ]);
   const texted = texts.some((t) => t.status === "fulfilled");
@@ -587,9 +601,9 @@ export async function reportAttack(_prev: AttackState, formData: FormData): Prom
     return { error: `Your report did not reach us. Please ${reach} now. What you wrote is still here, so you can also try again.` };
   }
 
-  // Their own dated copy. It is a courtesy: the report stands without it.
-  if (email && saved.status === "fulfilled") {
-    await inTime(queueClientEmail({
+  // Our copy, and their own dated one. The report stands without either.
+  if (saved.status === "fulfilled") {
+    const receipt = !email ? null : inTime(sendPortalEmail({
       to: email,
       subject: "We received your report of a possible attack",
       body:
@@ -598,7 +612,8 @@ export async function reportAttack(_prev: AttackState, formData: FormData): Prom
         `\n\n${body}\n\nFenwright\n`,
       clientSlug: slug,
       key: `${slug}:${topic}`,
-    })).catch((err) => console.error("[fenwright] attack report receipt failed:", errMeta(err)));
+    }), NOTICE_LIMIT_MS).catch((err) => console.error("[fenwright] attack report receipt failed:", errMeta(err)));
+    await Promise.all([receipt, tellUs(saved.value, slug, topic)]);
   }
   return { ok: true, at: utc(now), phone: input.phone, saved: saved.status === "fulfilled", texted };
 }

@@ -6,6 +6,7 @@ import {
   COMPLETIONS_TABLE,
   FEEDBACK_TABLE,
   MESSAGES_TABLE,
+  MESSAGES_TABLE_ID,
   OUTBOX_TABLE,
   UPLOADS_TABLE,
 } from "@/lib/airtable-schema";
@@ -76,12 +77,12 @@ async function read<T>(what: string, fallback: T, query: (base: Airtable.Base) =
 }
 
 /**
- * Add one row. String values are made spreadsheet-safe. Throws on failure.
+ * Add one row and return it. String values are made spreadsheet-safe. Throws on failure.
  *
  * With `once`, a row already matching those fields is left alone and the
- * result is false, so a double click or a daily job stores one row.
+ * result is null, so a double click or a daily job stores one row.
  */
-async function write(what: string, table: string, fields: FieldSet, once?: Record<string, string>): Promise<boolean> {
+async function write(what: string, table: string, fields: FieldSet, once?: Record<string, string>): Promise<{ id: string } | null> {
   const base = getRecordsBase();
   if (!base) throw new Error(`AIRTABLE_RECORDS_BASE_ID is not set; cannot record ${what}.`);
   try {
@@ -89,11 +90,12 @@ async function write(what: string, table: string, fields: FieldSet, once?: Recor
       const found = await base(table)
         .select({ maxRecords: 1, fields: Object.keys(once).slice(-1), filterByFormula: where(once) })
         .firstPage();
-      if (found.length > 0) return false;
+      if (found.length > 0) return null;
     }
     const safe = Object.entries(fields).map(([k, v]) => [k, typeof v === "string" ? deFormula(v) : v]);
-    await base(table).create([{ fields: Object.fromEntries(safe) }]);
-    return true;
+    const rows = await base(table).create([{ fields: Object.fromEntries(safe) }]);
+    // Saved is saved: an answer without an id must not read as a failure.
+    return { id: rows?.[0]?.id ?? "" };
   } catch (err) {
     // A personal access token lists its bases explicitly, and a base created
     // later is not added to it. Airtable's own 403 reads as a config bug, so
@@ -362,7 +364,7 @@ export type MessageRow = {
 };
 
 /**
- * A client's message on a finding or report thread. Fenwright replies by
+ * A client's message on a finding or report thread; returns its record id. Fenwright replies by
  * adding a row in Airtable with Author = Fenwright and the same ClientSlug and
  * Topic.
  */
@@ -372,10 +374,10 @@ export async function logMessage(input: {
   body: string;
   recheck: RecheckReason | null;
   ip: string;
-  /** Where the "we replied" email goes (an Airtable automation sends it). */
+  /** Kept with the message so our records show who to answer. */
   clientEmail?: string;
-}): Promise<void> {
-  await write("message", MESSAGES_TABLE, {
+}): Promise<string> {
+  const row = await write("message", MESSAGES_TABLE, {
     Body: input.body,
     ClientSlug: input.clientSlug,
     Topic: input.topic,
@@ -385,6 +387,7 @@ export async function logMessage(input: {
     CreatedAt: now(),
     Ip: input.ip,
   });
+  return row?.id ?? "";
 }
 
 /** This client's messages (the newest 500), oldest first. Pages read it through getMessages (cached per request). */
@@ -416,31 +419,83 @@ export function listMessages(clientSlug: string): Promise<MessageRow[]> {
   });
 }
 
-// --- Outbox: emails to clients, sent by an Airtable automation ------------------
+// --- Outbox: every email the portal sends (lib/portal/outbox.ts) ----------------
 
-/**
- * Queue one email to a client. An Airtable automation sends each new Outbox row
- * (with a copy to us). `key` makes it once-only, so a job that runs daily never
- * sends the same notice twice. Returns true when a new row was written.
- */
-export function queueClientEmail(input: {
-  to: string;
-  subject: string;
-  body: string;
-  clientSlug: string;
-  key: string;
-}): Promise<boolean> {
-  return write(
-    "outbox email",
-    OUTBOX_TABLE,
-    {
-      Subject: input.subject.slice(0, 200),
-      To: input.to,
-      Body: input.body,
-      ClientSlug: input.clientSlug,
-      Key: input.key,
-      CreatedAt: now(),
-    },
-    { Key: input.key },
-  );
+export type OutboxRow = { id: string; to: string; subject: string; body: string; clientSlug: string; key: string; sent: boolean; createdAt: string };
+
+function records(): Airtable.Base {
+  const base = getRecordsBase();
+  if (!base) throw new Error("AIRTABLE_RECORDS_BASE_ID is not set.");
+  return base;
+}
+
+/** The email already recorded under this key, if any. Throws when we could not look. */
+export async function findOutboxRow(key: string): Promise<{ id: string; sent: boolean } | null> {
+  const [row] = await records()(OUTBOX_TABLE)
+    .select({ maxRecords: 1, fields: ["SentAt"], filterByFormula: where({ Key: key }) })
+    .firstPage();
+  return row ? { id: row.id, sent: Boolean(row.fields.SentAt) } : null;
+}
+
+export async function createOutboxRow(mail: { to: string; subject: string; body: string; clientSlug: string; key: string }): Promise<string | null> {
+  const row = await write("outbox email", OUTBOX_TABLE, {
+    Subject: mail.subject.slice(0, 200),
+    To: mail.to,
+    Body: mail.body,
+    ClientSlug: mail.clientSlug,
+    Key: mail.key,
+    CreatedAt: now(),
+  });
+  return row?.id || null;
+}
+
+/** When it went, or why it did not. */
+export async function markOutboxRow(id: string, fields: { SentAt?: string; LastError: string }): Promise<void> {
+  await records()(OUTBOX_TABLE).update([{ id, fields }]);
+}
+
+const createdSince = (since: Date) => `IS_AFTER(CREATED_TIME(),'${since.toISOString()}')`;
+
+/** Emails recorded since then, sent or not. Throws when Airtable cannot be read. */
+export async function listOutboxSince(since: Date): Promise<OutboxRow[]> {
+  const rows = await records()(OUTBOX_TABLE)
+    .select({ fields: ["Subject", "To", "Body", "ClientSlug", "Key", "SentAt"], filterByFormula: createdSince(since) })
+    .all();
+  return rows
+    .map((r) => ({
+      id: r.id,
+      to: displayText(r.fields.To).trim(),
+      subject: displayText(r.fields.Subject),
+      body: displayText(r.fields.Body),
+      clientSlug: String(r.fields.ClientSlug ?? ""),
+      key: String(r.fields.Key ?? ""),
+      sent: Boolean(r.fields.SentAt),
+      createdAt: String(r._rawJson?.createdTime ?? ""),
+    }))
+    .filter((r) => r.to && r.subject && r.body && r.key);
+}
+
+export type RecentMessage = Pick<MessageRow, "id" | "topic" | "author" | "recheck"> & { clientSlug: string };
+
+/** Messages added since then, from either side and for every client. Throws when Airtable cannot be read. */
+export async function listMessagesSince(since: Date): Promise<RecentMessage[]> {
+  const rows = await records()(MESSAGES_TABLE)
+    .select({ fields: ["ClientSlug", "Topic", "Author", "Recheck", "Body"], filterByFormula: createdSince(since) })
+    .all();
+  return rows
+    // A row someone is still filling in has no author or text yet.
+    .filter((r) => (r.fields.Author === "Client" || r.fields.Author === "Fenwright") && r.fields.Topic && String(r.fields.Body ?? "").trim())
+    .map((r) => ({
+      id: r.id,
+      clientSlug: String(r.fields.ClientSlug ?? ""),
+      topic: String(r.fields.Topic),
+      author: r.fields.Author as MessageRow["author"],
+      recheck: (r.fields.Recheck as RecheckReason | undefined) ?? null,
+    }));
+}
+
+/** Opens one message in Airtable, for the email that tells us about it. */
+export function messageRecordUrl(id: string): string | null {
+  const baseId = process.env.AIRTABLE_RECORDS_BASE_ID;
+  return baseId ? `https://airtable.com/${baseId}/${MESSAGES_TABLE_ID}/${id}` : null;
 }

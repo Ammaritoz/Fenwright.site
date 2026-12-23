@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // vi.mock calls are hoisted above module-level variables, so anything the
 // factories use has to come from vi.hoisted.
 const { cookieJar, getAgreementAcceptance, getFeedbackSubmission, logAgreementAcceptance, logClientFeedback, logCompletion, logMessage } = vi.hoisted(() => ({
-  logMessage: vi.fn(async (..._args: unknown[]) => {}),
+  logMessage: vi.fn(async (..._args: unknown[]) => "rec1"),
   logCompletion: vi.fn(async (..._args: unknown[]) => {}),
   cookieJar: new Map<string, string>(),
   getFeedbackSubmission: vi.fn(async (..._args: unknown[]) => null as null | { name: string; at: string }),
@@ -32,6 +32,8 @@ vi.mock("next/headers", () => ({
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
 vi.mock("@/lib/airtable", () => ({ getAgreementAcceptance, getFeedbackSubmission, logAgreementAcceptance, logClientFeedback, logCompletion, logMessage }));
+const sendPortalEmail = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => true));
+vi.mock("@/lib/portal/outbox", () => ({ sendPortalEmail, messageEmail: (m: { id: string }) => ({ key: `message:${m.id}` }) }));
 vi.mock("@/lib/portal/dashboard", () => ({
   getDashboard: async () => {
     const { dashboardFixture } = await import("@/lib/portal/dashboard-fixture");
@@ -554,5 +556,31 @@ describe("postMessage", () => {
     const res = await send({ topic, wantsRecheck: "on", recheck: "Does not affect us" });
     expect(res.ok).toBe(true);
     expect(logMessage).toHaveBeenCalledWith(expect.objectContaining({ clientSlug: SLUG, topic, recheck: "Does not affect us", body: "Please look again" }));
+  });
+
+  it("emails us about it, and neither a failed nor a hanging email troubles the client", async () => {
+    cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
+    const topic = await fixtureCve();
+    sendPortalEmail.mockClear();
+    sendPortalEmail.mockRejectedValueOnce(new Error("email down"));
+    expect((await send({ topic })).ok).toBe(true);
+    expect(sendPortalEmail).toHaveBeenCalledWith({ key: "message:rec1" });
+
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    sendPortalEmail.mockClear();
+    sendPortalEmail.mockReturnValueOnce(new Promise(() => {}));
+    const going = send({ topic });
+    while (!sendPortalEmail.mock.calls.length) await new Promise((r) => setImmediate(r));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect((await going).ok).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("sends nothing when the message was not saved", async () => {
+    cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
+    sendPortalEmail.mockClear();
+    logMessage.mockRejectedValueOnce(new Error("airtable down"));
+    expect((await send({ topic: await fixtureCve() })).error).toBeDefined();
+    expect(sendPortalEmail).not.toHaveBeenCalled();
   });
 });

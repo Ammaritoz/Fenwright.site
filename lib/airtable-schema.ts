@@ -17,6 +17,8 @@ export const FEEDBACK_TABLE = "Feedback";
 export const UPLOADS_TABLE = "Uploads";
 export const COMPLETIONS_TABLE = "Completions";
 export const MESSAGES_TABLE = "Messages";
+/** For links into Airtable only. */
+export const MESSAGES_TABLE_ID = "tbl3D1necduHDhOuA";
 export const OUTBOX_TABLE = "Outbox";
 
 export type TableExpectation = {
@@ -61,8 +63,8 @@ export const airtableExpectations: readonly TableExpectation[] = [
   },
   {
     table: OUTBOX_TABLE,
-    fields: ["Subject", "To", "Body", "ClientSlug", "Key", "CreatedAt"],
-    writtenBy: "queueClientEmail()",
+    fields: ["Subject", "To", "Body", "ClientSlug", "Key", "CreatedAt", "SentAt", "LastError"],
+    writtenBy: "createOutboxRow() and markOutboxRow()",
   },
   {
     table: MESSAGES_TABLE,

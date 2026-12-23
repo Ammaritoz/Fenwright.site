@@ -200,7 +200,7 @@ export default function PrivacyPage() {
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Resend</td>
                       <td className="py-3 pr-4">Sends the client portal&rsquo;s emails: alerts, receipts, payment notices, and notices of new messages</td>
-                      <td className="py-3">Sent from the European Union (Ireland). Copies and delivery records are kept in the United States. Data Processing Addendum with Standard Contractual Clauses.</td>
+                      <td className="py-3">United States. Data Processing Addendum with Standard Contractual Clauses.</td>
                     </tr>
                     <tr>
                       <td className="py-3 pr-4 font-medium text-ink">Cal.com</td>

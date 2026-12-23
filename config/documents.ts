@@ -35,6 +35,7 @@ export const documents = {
     { name: "Neon", purpose: "Storing the findings, report drafts, activity and downloads shown in this portal", location: "European Union" },
     { name: "Airtable", purpose: "Storing client contacts, call notes, portal messages, signatures and the decision log", location: "United States" },
     { name: "Zoho Mail", purpose: "Email", location: "European Union" },
+    { name: "Resend", purpose: "Sending this portal's emails to you: alerts, receipts, payment notices, and notices of new messages. They can name your company, a product and a vulnerability, and a receipt repeats the attack report you sent", location: "United States, sent from the European Union" },
     { name: "Cal.com", purpose: "Booking and calendar scheduling", location: "United States" },
     { name: "Stripe", purpose: "Taking online payments and issuing invoices", location: "European Union and United States" },
     { name: "Upstash", purpose: "Limiting repeated sign-in attempts, using your IP address", location: "European Union" },

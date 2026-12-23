@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /** "I think we've been attacked": nobody may believe help is coming when it is not. */
 
-const { cookieJar, logMessage, queueClientEmail, listMessages, sendSms, sms, limit } = vi.hoisted(() => ({
+const { cookieJar, logMessage, sendPortalEmail, listMessages, sendSms, sms, limit } = vi.hoisted(() => ({
   cookieJar: new Map<string, string>(),
-  logMessage: vi.fn(async (..._a: any[]) => {}),
-  queueClientEmail: vi.fn(async (..._a: any[]) => true),
+  logMessage: vi.fn(async (..._a: any[]) => "rec1"),
+  sendPortalEmail: vi.fn(async (..._a: any[]) => true),
   listMessages: vi.fn(async (..._a: any[]) => [] as any[]),
   sendSms: vi.fn(async (..._a: any[]) => {}),
   sms: { on: true },
@@ -16,7 +16,8 @@ vi.mock("next/headers", () => ({
   headers: () => new Headers({ "x-real-ip": "203.0.113.9" }),
 }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/lib/airtable", () => ({ logMessage, queueClientEmail, listMessages }));
+vi.mock("@/lib/airtable", () => ({ logMessage, listMessages }));
+vi.mock("@/lib/portal/outbox", () => ({ sendPortalEmail, messageEmail: (m: any) => ({ to: "contact@fenwright.ie", key: `message:${m.id}` }) }));
 vi.mock("@/lib/sms", () => ({ sendSms, smsConfigured: () => sms.on }));
 vi.mock("@/lib/portal/dashboard", () => ({ getDashboard: async () => ({ ok: false, reason: "unreachable" }) }));
 vi.mock("@/lib/portal/checkout", () => ({}));
@@ -48,9 +49,9 @@ beforeEach(async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   cookieJar.clear();
   cookieJar.set(sessionCookieName(SLUG), await signSession(SLUG));
-  for (const m of [logMessage, queueClientEmail, listMessages, sendSms]) m.mockReset();
-  logMessage.mockResolvedValue(undefined);
-  queueClientEmail.mockResolvedValue(true);
+  for (const m of [logMessage, sendPortalEmail, listMessages, sendSms]) m.mockReset();
+  logMessage.mockResolvedValue("rec1");
+  sendPortalEmail.mockResolvedValue(true);
   listMessages.mockResolvedValue([]);
   sendSms.mockResolvedValue(undefined);
   Object.assign(sms, { on: true });
@@ -67,7 +68,7 @@ describe("reportAttack", () => {
     expect(m.clientSlug).toBe(SLUG);
     expect(isAttackTopic(m.topic)).toBe(true);
     for (const part of ["Someone logged in", "2026-12-01 10:00 UTC", "CVE-2026-1", "Aoife", "LC-GW"]) expect(m.body).toContain(part);
-    expect(queueClientEmail.mock.calls[0][0].body).toContain("will phone you");
+    expect(sendPortalEmail.mock.calls[0][0].body).toContain("will phone you");
   });
 
   it("works without the dashboard, a time, a product or a name", async () => {
@@ -81,7 +82,7 @@ describe("reportAttack", () => {
     sendSms.mockRejectedValue(new Error("Telnyx down"));
     const r = await reportAttack({}, form());
     expect(r).toMatchObject({ ok: true, saved: true, texted: false });
-    const mail = queueClientEmail.mock.calls[0][0].body;
+    const mail = sendPortalEmail.mock.calls[0][0].body;
     expect(mail).toContain("please phone us on +353 1 555 0100");
     expect(mail).not.toContain("will phone you");
   });
@@ -94,7 +95,7 @@ describe("reportAttack", () => {
   it("still texts when it cannot be saved, and sends no receipt", async () => {
     logMessage.mockRejectedValue(new Error("Airtable down"));
     expect(await reportAttack({}, form())).toMatchObject({ ok: true, saved: false, texted: true });
-    expect(queueClientEmail).not.toHaveBeenCalled();
+    expect(sendPortalEmail).not.toHaveBeenCalled();
   });
 
   it("does not keep them waiting when the save hangs", async () => {
@@ -122,7 +123,7 @@ describe("reportAttack", () => {
   });
 
   it("a failed receipt or a broken rate limiter does not undo the report", async () => {
-    queueClientEmail.mockRejectedValue(new Error("x"));
+    sendPortalEmail.mockRejectedValue(new Error("x"));
     limit.broken = true;
     expect(await reportAttack({}, form())).toMatchObject({ ok: true, texted: true });
   });
